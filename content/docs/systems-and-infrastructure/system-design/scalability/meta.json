@@ -1,0 +1,8 @@
+{
+  "pages": [
+    "vertical-and-horizontal-scaling",
+    "load-balancing",
+    "caching",
+    "rate-limiting-and-cdns"
+  ]
+}

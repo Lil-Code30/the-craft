@@ -1,0 +1,187 @@
+---
+title: "Five Questions Before Designing a System"
+description: "A practical requirements-first approach to system design problems."
+---
+
+One of the biggest mistakes beginners make is immediately choosing technologies.
+
+For example:
+
+- Should I use PostgreSQL?
+- Should I use MongoDB?
+- Should I use Redis?
+- Should I use microservices?
+- Should I use Kafka?
+
+These questions are premature if we do not understand the actual problem.
+
+A better approach is to clarify the requirements first.
+
+## **Question 1: Who are the users?**
+
+Identify the actors interacting with the system.
+
+Examples:
+
+- Customers.
+- Administrators.
+- Employees.
+- Vendors.
+- External applications.
+- Other backend services.
+
+Why does this matter?
+
+Different users may have different permissions, workflows, and usage patterns.
+
+Example:
+
+An ERP application may have:
+
+```
+Organization
+    |
+    +-- Administrator
+    |
+    +-- Manager
+    |
+    +-- Employee
+    |
+    +-- Accountant
+```
+
+Each user has different responsibilities.
+
+## **Question 2: How many users do we expect?**
+
+Estimate the expected workload.
+
+Consider:
+
+- Total registered users.
+- Daily active users (DAU).
+- Monthly active users (MAU).
+- Concurrent users.
+- Peak traffic.
+- Requests per second (RPS).
+
+Example:
+
+```
+Registered users:       100,000
+Daily active users:      20,000
+Concurrent users:         2,000
+Peak requests/second:     1,500
+```
+
+These numbers help determine the infrastructure requirements.
+
+Do not confuse registered users with concurrent users.
+
+A platform with 100,000 registered users does not necessarily have 100,000 users making requests simultaneously.
+
+## **Question 3: What are the main features?**
+
+Identify the core functionality.
+
+Example: URL shortening service.
+
+Functional requirements:
+
+1. Users submit a long URL.
+2. The system generates a short URL.
+3. Users access the short URL.
+4. The system redirects users to the original URL.
+5. Users can optionally view analytics.
+
+This helps identify the major components.
+
+```
+             URL SHORTENER
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       URL API  Redirect  Analytics
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+                DATABASE
+```
+
+## **Question 4: What are the performance expectations?**
+
+Ask:
+
+- How quickly should the application respond?
+- How many requests should it handle?
+- Are there peak traffic periods?
+- Are there operations that take longer?
+- Is real-time processing necessary?
+
+Example:
+
+A social media application may receive millions of requests to view posts but comparatively fewer requests to create posts.
+
+That difference influences caching and database design.
+
+## **Question 5: What are the constraints and priorities?**
+
+Identify the limitations.
+
+Examples:
+
+- Infrastructure budget.
+- Development team size.
+- Technology restrictions.
+- Security requirements.
+- Regulatory requirements.
+- Data retention requirements.
+- Deployment environment.
+
+For a startup, a modular monolith may be more appropriate than a complex microservices architecture.
+
+For a financial system, correctness and data integrity may be more important than achieving the lowest possible latency.
+
+## **6.1 A practical requirements template**
+
+Whenever you start designing a system, document the following:
+
+```
+# System Design: [Application Name]
+
+## 1. Problem Statement
+What problem does the application solve?
+
+## 2. Users
+Who will use the application?
+
+## 3. Functional Requirements
+- FR-01:
+- FR-02:
+- FR-03:
+
+## 4. Non-Functional Requirements
+- Availability:
+- Performance:
+- Scalability:
+- Security:
+- Reliability:
+
+## 5. Workload Estimation
+- Registered users:
+- Daily active users:
+- Concurrent users:
+- Requests per second:
+- Read/write ratio:
+
+## 6. Constraints
+- Budget:
+- Technology:
+- Infrastructure:
+- Team size:
+
+## 7. Assumptions
+What assumptions are we making?
+```

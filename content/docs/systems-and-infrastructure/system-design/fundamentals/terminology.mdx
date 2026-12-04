@@ -1,0 +1,92 @@
+---
+title: "System Design Terminology"
+description: "A glossary of important infrastructure, performance, database, caching, and reliability terms."
+---
+
+This section consolidates important concepts you should recognize when reading technical documentation or participating in system design interviews.
+
+## **19.1 Infrastructure and architecture**
+
+| Term            | Definition                                            |
+| --------------- | ----------------------------------------------------- |
+| Client          | Application requesting a service                      |
+| Server          | Computer or program providing a service               |
+| Backend         | Server-side application logic                         |
+| Frontend        | User-facing application interface                     |
+| API             | Interface allowing software components to communicate |
+| Reverse proxy   | Server that forwards requests to backend servers      |
+| Load balancer   | Distributes incoming traffic                          |
+| Gateway         | Entry point for requests into a system                |
+| Monolith        | Application deployed as one unit                      |
+| Microservices   | Independently deployable services                     |
+| Container       | Isolated application execution environment            |
+| Virtual machine | Virtualized computer                                  |
+| Deployment      | Making software available in an environment           |
+
+## **19.2 Performance and scalability**
+
+| Term               | Definition                                |
+| ------------------ | ----------------------------------------- |
+| Scalability        | Ability to handle increasing workload     |
+| Vertical scaling   | Increasing resources on one machine       |
+| Horizontal scaling | Adding machines or instances              |
+| Latency            | Time taken to complete an operation       |
+| Throughput         | Amount of work completed per unit of time |
+| RPS                | Requests per second                       |
+| Concurrent users   | Users active at the same time             |
+| Bottleneck         | Component limiting system performance     |
+| CPU utilization    | Percentage of CPU capacity being used     |
+| Memory utilization | Amount of memory being consumed           |
+| P95                | 95th percentile measurement               |
+| P99                | 99th percentile measurement               |
+
+## **19.3 Database concepts**
+
+| Term            | Definition                                  |
+| --------------- | ------------------------------------------- |
+| SQL             | Language for querying relational databases  |
+| NoSQL           | Non-relational database models              |
+| Schema          | Structure defining database organization    |
+| Primary key     | Uniquely identifies a row                   |
+| Foreign key     | Establishes a relationship between tables   |
+| Index           | Data structure that accelerates lookups     |
+| Query           | Request to retrieve or modify data          |
+| Transaction     | Group of database operations                |
+| ACID            | Transaction properties                      |
+| Replication     | Maintaining copies of data                  |
+| Sharding        | Distributing data across database instances |
+| Partitioning    | Dividing data into smaller parts            |
+| Replication lag | Delay before changes appear on replicas     |
+| Failover        | Switching to a backup component             |
+| Connection pool | Reusable collection of database connections |
+
+## **19.4 Caching concepts**
+
+| Term               | Definition                                                             |
+| ------------------ | ---------------------------------------------------------------------- |
+| Cache              | Temporary storage of frequently accessed data                          |
+| Cache hit          | Requested data exists in the cache                                     |
+| Cache miss         | Requested data is absent from the cache                                |
+| TTL                | Time before cached data expires                                        |
+| Cache invalidation | Removing or updating stale cache entries                               |
+| Cache stampede     | Many simultaneous requests overwhelm the source after cache expiration |
+| Redis              | In-memory data store                                                   |
+| Cache-aside        | Application checks cache before database                               |
+| Write-through      | Writes update cache and underlying storage                             |
+| Write-behind       | Writes are persisted asynchronously                                    |
+
+## **19.5 Reliability and availability**
+
+| Term                    | Definition                                            |
+| ----------------------- | ----------------------------------------------------- |
+| Availability            | Percentage of time a system is operational            |
+| Reliability             | Probability of operating correctly over a period      |
+| Fault tolerance         | Ability to continue despite component failures        |
+| Redundancy              | Having additional components                          |
+| Single Point of Failure | Component whose failure can disrupt a critical system |
+| Backup                  | Recoverable copy of data                              |
+| Recovery                | Restoring systems or data                             |
+| RPO                     | Maximum acceptable data loss measured in time         |
+| RTO                     | Maximum acceptable recovery time                      |
+| Health check            | Determines whether a component is healthy             |
+| Disaster recovery       | Strategy for recovering after major incidents         |

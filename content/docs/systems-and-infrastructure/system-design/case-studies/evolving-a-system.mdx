@@ -1,0 +1,186 @@
+---
+title: "Putting the Architecture Together"
+description: "How an architecture evolves through load balancing, caching, replication, and sharding."
+---
+
+Now let's combine everything into one architecture.
+
+We started with a simple application and progressively addressed its limitations.
+
+## **18.1 Version 1 — Basic architecture**
+
+Initially, we have one backend server and one database.
+
+```
+       CLIENTS
+          |
+          v
+     BACKEND SERVER
+          |
+          v
+       DATABASE
+```
+
+Problems:
+
+- Limited CPU and RAM.
+- One application instance.
+- Database can become overloaded.
+- Server failure causes downtime.
+- No redundancy.
+
+## **18.2 Version 2 — Introduce a load balancer**
+
+We add multiple backend instances.
+
+```
+             CLIENTS
+                |
+                v
+          LOAD BALANCER
+                |
+        +-------+-------+
+        |       |       |
+        v       v       v
+      API 1   API 2   API 3
+        |       |       |
+        +-------+-------+
+                |
+                v
+             DATABASE
+```
+
+Benefits:
+
+- Horizontal scaling.
+- Traffic distribution.
+- Health checks.
+- Better application availability.
+
+Remaining problem:
+
+The database is still a bottleneck and a potential single point of failure.
+
+## **18.3 Version 3 — Introduce caching**
+
+We add Redis.
+
+```
+                CLIENTS
+                   |
+                   v
+              LOAD BALANCER
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+        API 1    API 2    API 3
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+                 REDIS
+                   |
+                   v
+               POSTGRESQL
+```
+
+Benefits:
+
+- Faster retrieval of frequently accessed data.
+- Reduced database workload.
+- Better response times for cache hits.
+
+Remaining problem:
+
+The database still needs redundancy and recovery mechanisms.
+
+## **18.4 Version 4 — Introduce replication**
+
+We add a primary database and replicas.
+
+```
+                   CLIENTS
+                      |
+                      v
+                LOAD BALANCER
+                      |
+            +---------+---------+
+            |         |         |
+            v         v         v
+          API 1     API 2     API 3
+            |         |         |
+            +---------+---------+
+                      |
+                      v
+                    REDIS
+                      |
+             +--------+--------+
+             |                 |
+             v                 v
+        PRIMARY DB         REPLICA DB
+             |                 ^
+             +--- REPLICATION--+
+```
+
+Benefits:
+
+- Read distribution.
+- Better database availability options.
+- Potential failover capability.
+
+Remember that replication lag and failover complexity still need to be handled.
+
+## **18.5 Version 5 — Introduce sharding**
+
+When the database workload and storage requirements grow beyond what a single database cluster can efficiently support, we can consider sharding.
+
+```
+                      CLIENTS
+                         |
+                         v
+                   LOAD BALANCER
+                         |
+                         v
+                    BACKEND APIs
+                         |
+                         v
+                     REDIS
+                         |
+                         v
+                    SHARD ROUTER
+                         |
+              +----------+----------+
+              |          |          |
+              v          v          v
+           SHARD 1    SHARD 2    SHARD 3
+              |          |          |
+              v          v          v
+           REPLICAS   REPLICAS   REPLICAS
+```
+
+Benefits:
+
+- Distributed data storage.
+- Increased database capacity.
+- Workload distribution.
+
+However, sharding introduces significant complexity around data routing, transactions, rebalancing, and cross-shard queries.
+
+## **18.6 Evolution of the architecture**
+
+| Version | Problem                       | Solution                         |
+| ------- | ----------------------------- | -------------------------------- |
+| 1       | Single server limitations     | Basic client-server architecture |
+| 2       | CPU/RAM exhaustion            | Load balancing                   |
+| 3       | Database overload             | Caching                          |
+| 4       | Database failure              | Replication and backups          |
+| 5       | Database capacity limitations | Sharding                         |
+
+This is the central lesson of the video:
+
+**System architecture evolves as the application's requirements and limitations evolve.**
+
+You should not introduce every component from the beginning.
+
+Start simple, measure bottlenecks, and introduce the appropriate solution.

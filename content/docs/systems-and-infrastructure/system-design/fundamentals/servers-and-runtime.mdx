@@ -1,0 +1,158 @@
+---
+title: "Servers and Where Code Lives"
+description: "Clients, servers, application processes, virtual machines, and containers."
+---
+
+## **2.1 What is a server?**
+
+A server is a computer or software program that provides services or resources to other computers, called clients.
+
+A server can:
+
+- Receive HTTP requests.
+- Execute application code.
+- Access databases.
+- Process business logic.
+- Return responses.
+- Store or retrieve files.
+
+A server is not necessarily a special physical machine.
+
+It can be:
+
+1. A physical computer in a data center.
+2. A virtual machine hosted by a cloud provider.
+3. A container running on a physical or virtual machine.
+4. A serverless execution environment.
+
+### **Client-server architecture**
+
+The client-server model separates the application into two main responsibilities.
+
+[sudhamsr.medium.com](https://sudhamsr.medium.com/understanding-client-server-architecture-6b205932f470?utm_source=chatgpt.com)
+
+```
+       CLIENT                         SERVER
+   +-------------+                +-------------+
+   |             |                |             |
+   | Browser     |  HTTP Request  | Backend     |
+   | Mobile App  | -------------> | Application|
+   | Desktop App |                |             |
+   |             | <------------- |             |
+   +-------------+  HTTP Response +------+------+
+                                          |
+                                          v
+                                      DATABASE
+```
+
+**Client responsibilities:**
+
+- Display the user interface.
+- Collect user input.
+- Send requests.
+- Display responses.
+- Manage some local state.
+
+**Server responsibilities:**
+
+- Authenticate users.
+- Authorize operations.
+- Validate input.
+- Execute business logic.
+- Access databases.
+- Return results.
+
+The client should never be trusted to enforce critical security rules by itself.
+
+## **2.2 Where does application code live?**
+
+Consider a Spring Boot application.
+
+You write:
+
+```
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    @GetMapping
+    public List<Product> getProducts() {
+        return productService.findAll();
+    }
+}
+```
+
+This code lives in your source repository.
+
+However, when deployed, it is compiled and packaged into an executable artifact, such as a JAR file.
+
+For example:
+
+```
+prodigo-api/
+|
++-- src/
+|   +-- main/
+|       +-- java/
+|       +-- resources/
+|
++-- pom.xml
+|
++-- target/
+    +-- prodigo-api.jar
+```
+
+The JAR is executed inside a Java Runtime Environment (JRE) on a server.
+
+```
+java -jar prodigo-api.jar
+```
+
+The process runs on a machine that has allocated resources such as:
+
+- CPU.
+- RAM.
+- Disk storage.
+- Network interfaces.
+
+The application listens on a port, for example:
+
+```
+http://localhost:8080
+```
+
+When deployed, that port may be exposed through a domain name, reverse proxy, or load balancer.
+
+## **2.3 Physical server vs. virtual machine vs. container**
+
+These terms are related but not interchangeable.
+
+| Concept              | Explanation                                             |
+| -------------------- | ------------------------------------------------------- |
+| Physical server      | Actual hardware computer                                |
+| Virtual machine (VM) | Virtualized computer with its own operating system      |
+| Container            | Isolated process environment sharing the host OS kernel |
+| Application process  | Running instance of your application                    |
+
+Example:
+
+```
+PHYSICAL SERVER
+       |
+       v
+   HOST OS
+       |
+       v
+   DOCKER ENGINE
+       |
+       +-------------------+
+       |                   |
+       v                   v
+  CONTAINER 1         CONTAINER 2
+  Spring Boot         PostgreSQL
+  Port 8080           Port 5432
+```
+
+Containers make it easier to package and deploy applications consistently.
+
+**Important:** Docker containers are not complete virtual machines. They share the host operating system's kernel.

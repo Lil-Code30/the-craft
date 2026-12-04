@@ -1,0 +1,9 @@
+{
+  "pages": [
+    "data-modeling-and-access-patterns",
+    "sql-vs-nosql",
+    "database-indexes",
+    "database-replication",
+    "database-sharding"
+  ]
+}

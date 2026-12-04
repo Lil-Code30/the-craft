@@ -1,0 +1,179 @@
+---
+title: "Distributed Systems Concepts"
+description: "CAP theorem, eventual consistency, synchronous and asynchronous communication, and message queues."
+---
+
+## **20.1 CAP Theorem**
+
+CAP is an important concept when designing distributed data systems.
+
+It describes a trade-off involving three properties:
+
+- Consistency.
+- Availability.
+- Partition tolerance.
+
+**Consistency (C)**
+
+All clients observe data that satisfies the system's consistency guarantee.
+
+**Availability (A)**
+
+Every request to a non-failing node receives a response, although that response may not contain the latest data.
+
+**Partition tolerance (P)**
+
+The system continues operating despite network communication failures between nodes.
+
+The important insight:
+
+When a network partition occurs, a distributed system cannot guarantee both full consistency and full availability under the CAP model.
+
+It must make a trade-off.
+
+For example:
+
+```
+             NETWORK PARTITION
+                     |
+           +---------+---------+
+           |                   |
+           v                   v
+        NODE A               NODE B
+           X                   X
+           |                   |
+           +---- CONNECTION ---+
+                  FAILED
+```
+
+Some systems may reject certain operations to preserve consistency.
+
+Others may continue accepting requests while allowing temporary inconsistency.
+
+**Important:** CAP is not a simple rule that every system must choose only two properties at all times. The trade-off is specifically relevant during a network partition.
+
+## **20.2 Eventual consistency**
+
+Eventual consistency means that replicas may temporarily contain different values, but if updates stop and replication succeeds, they eventually converge.
+
+Example:
+
+```
+PRIMARY DATABASE:
+Product stock = 10
+
+REPLICA DATABASE:
+Product stock = 8
+```
+
+After replication catches up:
+
+```
+PRIMARY DATABASE:
+Product stock = 10
+
+REPLICA DATABASE:
+Product stock = 10
+```
+
+This can be acceptable for some use cases, such as analytics or non-critical feeds.
+
+It may be unacceptable for certain inventory or financial operations.
+
+## **20.3 Synchronous vs. asynchronous communication**
+
+**Synchronous communication**
+
+The caller waits for a response.
+
+Example:
+
+```
+ORDER SERVICE
+      |
+      | HTTP REQUEST
+      v
+PAYMENT SERVICE
+      |
+      | HTTP RESPONSE
+      v
+ORDER SERVICE
+```
+
+Advantages:
+
+- Simple request-response model.
+- Immediate response.
+- Easier to understand initially.
+
+Disadvantages:
+
+- Caller depends on service availability.
+- Slow responses affect the caller.
+- Network timeouts must be handled.
+
+**Asynchronous communication**
+
+The sender publishes a message or event and does not need to wait for the consumer to finish processing it.
+
+Example:
+
+```
+ORDER SERVICE
+      |
+      v
+ MESSAGE BROKER
+      |
+      v
+PAYMENT WORKER
+```
+
+Examples of messaging systems:
+
+- RabbitMQ.
+- Apache Kafka.
+- Amazon SQS.
+
+Asynchronous communication is useful for background processing and decoupling components.
+
+## **20.4 Message queues**
+
+A message queue allows one component to send work to another component without requiring immediate execution.
+
+Example:
+
+An order is created.
+
+```
+USER PLACES ORDER
+        |
+        v
+ORDER SERVICE
+        |
+        v
+SAVE ORDER
+        |
+        v
+PUBLISH EVENT
+        |
+        v
+MESSAGE QUEUE
+        |
+        +----------+----------+
+        |                     |
+        v                     v
+ EMAIL WORKER           NOTIFICATION WORKER
+        |                     |
+        v                     v
+ SEND EMAIL           SEND NOTIFICATION
+```
+
+Benefits:
+
+- Decoupling.
+- Background processing.
+- Load buffering.
+- Retry capabilities.
+- Better handling of temporary downstream failures.
+
+However, message processing introduces concerns such as duplicate delivery, ordering, retries, and dead-letter queues.

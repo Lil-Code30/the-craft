@@ -1,0 +1,144 @@
+---
+title: "Vertical and Horizontal Scaling"
+description: "Scaling up and out, trade-offs, and Amdahl's Law."
+---
+
+Scaling means increasing a system's capacity to handle additional workload.
+
+There are two fundamental approaches.
+
+## **8.1 Vertical scaling (Scaling Up)**
+
+Vertical scaling means increasing the resources of an existing machine.
+
+For example:
+
+```
+BEFORE
++----------------------+
+| SERVER               |
+|                      |
+| 2 CPU CORES          |
+| 4 GB RAM             |
++----------------------+
+
+          |
+          | Upgrade
+          v
+
+AFTER
++----------------------+
+| SERVER               |
+|                      |
+| 16 CPU CORES         |
+| 64 GB RAM            |
++----------------------+
+```
+
+You increase:
+
+- CPU cores.
+- RAM.
+- Storage capacity.
+- Network capacity.
+
+### **Advantages**
+
+- Simple to implement.
+- No need to distribute requests across multiple application instances.
+- Often easier to manage.
+- Can improve performance quickly.
+
+### **Disadvantages**
+
+- Hardware has physical and provider-imposed limits.
+- More powerful machines can become expensive.
+- The machine remains a potential single point of failure.
+- Scaling may require downtime depending on the environment.
+
+## **8.2 Horizontal scaling (Scaling Out)**
+
+Horizontal scaling means adding more machines or application instances.
+
+```
+                  CLIENTS
+                     |
+                     v
+               LOAD BALANCER
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       SERVER 1  SERVER 2  SERVER 3
+```
+
+Instead of upgrading one server, we add more servers.
+
+### **Advantages**
+
+- Can support larger workloads.
+- Can improve availability.
+- Supports independent scaling.
+- Can distribute failures.
+- Often fits cloud infrastructure well.
+
+### **Disadvantages**
+
+- More infrastructure complexity.
+- Requires traffic distribution.
+- Requires careful state management.
+- Shared databases can become bottlenecks.
+- Distributed systems introduce network failures and consistency challenges.
+
+## **8.3 Comparison**
+
+| Vertical scaling               | Horizontal scaling            |
+| ------------------------------ | ----------------------------- |
+| Add resources to one machine   | Add more machines             |
+| Scaling up                     | Scaling out                   |
+| Simpler initially              | More complex                  |
+| Limited by machine capacity    | Can grow across machines      |
+| Machine remains a failure risk | Can improve redundancy        |
+| Example: 4 GB → 32 GB RAM      | Example: 1 server → 5 servers |
+
+## **8.4 Can we combine both?**
+
+Yes.
+
+A system may use horizontal scaling to add instances and vertical scaling to increase the capacity of each instance.
+
+For example:
+
+```
+                 LOAD BALANCER
+                       |
+           +-----------+-----------+
+           |           |           |
+           v           v           v
+        SERVER 1    SERVER 2    SERVER 3
+        8 CPU       8 CPU       8 CPU
+        16 GB RAM   16 GB RAM   16 GB RAM
+```
+
+## **8.5 Amdahl's Law: An important scaling concept**
+
+Adding more CPU cores does not necessarily make an application proportionally faster.
+
+Amdahl's Law explains the theoretical speedup of a task when part of its execution can be parallelized.
+
+\\[ Speedup = \frac{1}{(1-P)+\frac{P}{N}} \\]
+
+Where:
+
+- \\(P\\) = parallelizable portion of the workload.
+- \\(N\\) = number of processing units.
+
+If 80% of a task can be parallelized and we use 4 processing units:
+
+\\[ Speedup = \frac{1}{0.2+\frac{0.8}{4}} \\]
+
+\\[ Speedup = \frac{1}{0.4}=2.5 \\]
+
+Even with four processing units, the theoretical speedup is only 2.5 times.
+
+The remaining sequential work limits performance.

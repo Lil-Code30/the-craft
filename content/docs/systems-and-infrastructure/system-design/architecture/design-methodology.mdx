@@ -1,0 +1,125 @@
+---
+title: "A Practical System Design Methodology"
+description: "A repeatable process for requirements, workload estimates, architecture, trade-offs, and validation."
+---
+
+When you receive a system design problem, follow a consistent process.
+
+## **Step 1 — Understand the problem**
+
+Do not start drawing architecture immediately.
+
+Identify:
+
+- What problem are we solving?
+- Who uses the system?
+- What are the essential features?
+- What is outside the scope?
+
+## **Step 2 — Define requirements**
+
+Separate:
+
+- Functional requirements.
+- Non-functional requirements.
+
+Prioritize the most important requirements.
+
+## **Step 3 — Estimate the workload**
+
+Estimate:
+
+- Number of users.
+- Concurrent users.
+- Requests per second.
+- Read/write ratio.
+- Data storage requirements.
+- Expected traffic growth.
+
+## **Step 4 — Design the API**
+
+Identify the main endpoints.
+
+Example:
+
+```
+POST   /api/v1/products
+GET    /api/v1/products
+GET    /api/v1/products/{id}
+PATCH  /api/v1/products/{id}
+DELETE /api/v1/products/{id}
+```
+
+## **Step 5 — Design the data model**
+
+Identify:
+
+- Entities.
+- Relationships.
+- Constraints.
+- Primary keys.
+- Foreign keys.
+- Access patterns.
+
+## **Step 6 — Create the high-level architecture**
+
+Identify the components:
+
+- Client.
+- Load balancer.
+- API.
+- Database.
+- Cache.
+- Message broker.
+- External services.
+
+Only introduce components that solve an identified problem.
+
+## **Step 7 — Identify bottlenecks and failure scenarios**
+
+Ask:
+
+- What happens if the application server fails?
+- What happens if the database becomes unavailable?
+- What happens when traffic increases?
+- What happens if Redis is unavailable?
+- What happens if a downstream service times out?
+
+## **Step 8 — Explain trade-offs**
+
+Every architectural decision has consequences.
+
+Example:
+
+| Decision        | Benefit                       | Cost                   |
+| --------------- | ----------------------------- | ---------------------- |
+| Redis caching   | Faster reads                  | Cache invalidation     |
+| Replication     | Read scaling and availability | Replication lag        |
+| Sharding        | More data capacity            | Routing complexity     |
+| Microservices   | Independent deployment        | Operational complexity |
+| Async messaging | Decoupling                    | Eventual consistency   |
+
+## **Step 9 — Consider security and observability**
+
+Security:
+
+- Authentication.
+- Authorization.
+- Encryption.
+- Input validation.
+- Rate limiting.
+- Tenant isolation.
+
+Observability:
+
+- Logs.
+- Metrics.
+- Distributed tracing.
+- Health checks.
+- Alerts.
+
+## **Step 10 — Validate the design**
+
+Check whether the architecture actually satisfies the original requirements.
+
+Do not assume that adding more components automatically makes the system better.

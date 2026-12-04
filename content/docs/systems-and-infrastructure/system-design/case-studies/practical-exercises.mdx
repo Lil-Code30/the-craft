@@ -1,0 +1,143 @@
+---
+title: "Practical System Design Exercises"
+description: "Practice problems covering URL shorteners, e-commerce, social feeds, and multi-tenant ERP systems."
+---
+
+The best way to learn system design is to apply the concepts to systems you understand.
+
+These exercises progressively introduce the topics covered in this lesson.
+
+## **Exercise 1 — Design a URL Shortener**
+
+Beginner
+
+[medium.com](https://medium.com/%40manishnalumachu/designing-a-url-shortener-like-bitly-c0e214370634?utm_source=chatgpt.com)
+
+Requirements:
+
+- Users submit long URLs.
+- System generates short URLs.
+- Users access short URLs.
+- System redirects to the original URL.
+
+Questions:
+
+1. What are the functional requirements?
+2. What are the non-functional requirements?
+3. What database would you choose?
+4. How would you generate unique short codes?
+5. What happens when millions of users access the same URL?
+6. Where would caching help?
+
+Concepts to practice:
+
+- Client-server architecture.
+- API design.
+- SQL.
+- Indexing.
+- Caching.
+- Horizontal scaling.
+
+## **Exercise 2 — Design an E-commerce Application**
+
+Beginner
+
+[designgurus.substack.com](https://designgurus.substack.com/p/designing-an-e-commerce-platform?utm_source=chatgpt.com)
+
+Requirements:
+
+- User registration.
+- Product catalog.
+- Shopping cart.
+- Orders.
+- Payments.
+- Inventory management.
+
+Questions:
+
+1. What are the main entities?
+2. What relationships exist between them?
+3. What are the main API endpoints?
+4. Would you use a monolith or microservices?
+5. What data should be cached?
+6. How would you handle database failures?
+7. How do you prevent overselling inventory?
+
+Concepts to practice:
+
+- Functional requirements.
+- Non-functional requirements.
+- HLD and LLD.
+- SQL.
+- Indexing.
+- Caching.
+- Replication.
+
+## **Exercise 3 — Design a URL-based Social Media Feed**
+
+Intermediate
+
+[aman.ai](https://aman.ai/sysdes/newsfeed/?utm_source=chatgpt.com)
+
+Requirements:
+
+- Users create posts.
+- Users follow other users.
+- Users view a feed.
+- Users like and comment on posts.
+
+Questions:
+
+1. What are the main access patterns?
+2. Is the application read-heavy or write-heavy?
+3. How would you retrieve a user's feed?
+4. How would you cache popular posts?
+5. What happens when one user has millions of followers?
+6. Would you use asynchronous processing?
+
+Concepts to practice:
+
+- Data modeling.
+- NoSQL.
+- Caching.
+- Message queues.
+- Replication.
+- Horizontal scaling.
+
+## **Exercise 4 — Design a Multi-Tenant ERP**
+
+Apply to Prodigo
+
+[webelectra.com](https://webelectra.com/blog/?utm_source=chatgpt.com)
+
+Requirements:
+
+- Multiple organizations.
+- Employee accounts.
+- Role-based permissions.
+- Inventory management.
+- Sales management.
+- Invoicing.
+- Payments.
+
+Questions:
+
+1. How do you isolate tenant data?
+2. Would you use a shared database or separate databases?
+3. How do you prevent one tenant from accessing another tenant's records?
+4. What information should be cached?
+5. How do you scale backend instances?
+6. How should modules communicate?
+7. What happens if the database fails?
+8. When would you consider extracting a module into a microservice?
+
+Concepts to practice:
+
+- Modular monolith.
+- Multi-tenancy.
+- Database modeling.
+- Stateless APIs.
+- Load balancing.
+- Redis.
+- Database replication.
+- Security.

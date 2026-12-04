@@ -1,0 +1,359 @@
+---
+title: "Understanding System Failures"
+description: "CPU and memory exhaustion, database overload, machine failures, replication, and backups."
+---
+
+One of the most important ideas in system design is that every component has limitations and can fail.
+
+A system should not assume that servers, databases, networks, or external services will always work.
+
+We will examine three fundamental failures.
+
+## **3.1 Failure #1 — CPU and RAM run out**
+
+### **The problem**
+
+Imagine deploying a backend on one server.
+
+Initially:
+
+```
+             CLIENTS
+                |
+                v
+         +--------------+
+         |   SERVER 1   |
+         |              |
+         | Spring Boot  |
+         | CPU: 20%     |
+         | RAM: 30%     |
+         +--------------+
+```
+
+Everything works.
+
+But then the application becomes popular.
+
+More users mean more concurrent requests.
+
+Each request may consume:
+
+- CPU cycles.
+- Memory.
+- Database connections.
+- Network bandwidth.
+- Thread resources.
+
+Eventually, the server reaches its resource limits.
+
+### **CPU exhaustion**
+
+CPU (Central Processing Unit) executes instructions.
+
+Examples of CPU-intensive operations:
+
+- Complex calculations.
+- Image processing.
+- Encryption.
+- Data transformations.
+- Large computational algorithms.
+
+When CPU utilization approaches 100%, requests may take longer to execute.
+
+### RAM exhaustion
+
+RAM (Random Access Memory) stores data currently needed by running processes.
+
+Examples:
+
+- Objects in Java.
+- HTTP request data.
+- Application caches.
+- Thread stacks.
+- Database connection pools.
+
+When memory is exhausted, the application may experience:
+
+- Garbage collection pressure.
+- Slowdowns.
+- Out-of-memory errors.
+- Process termination.
+
+### Solution: Load balancing
+
+Instead of sending every request to one server, distribute requests across multiple servers.
+
+[wasilzafar.com](https://www.wasilzafar.com/pages/series/system-design/system-design-load-balancing-caching.html?utm_source=chatgpt.com)
+
+```
+                    CLIENTS
+                       |
+                       v
+                +--------------+
+                | LOAD BALANCER|
+                +------+-------+
+                       |
+            +----------+----------+
+            |          |          |
+            v          v          v
+        +-------+  +-------+  +-------+
+        |Server1|  |Server2|  |Server3|
+        +-------+  +-------+  +-------+
+```
+
+Each server handles only a portion of the incoming traffic.
+
+For example:
+
+- Server 1: 33% of requests.
+- Server 2: 33% of requests.
+- Server 3: 34% of requests.
+
+The actual distribution depends on the algorithm and server conditions.
+
+### **What is a load balancer?**
+
+A load balancer is a component that distributes incoming network requests across multiple backend instances.
+
+Its responsibilities can include:
+
+- Traffic distribution.
+- Health checks.
+- Removing unhealthy servers from rotation.
+- TLS termination.
+- Routing requests.
+- Supporting high availability.
+
+Examples:
+
+- NGINX.
+- HAProxy.
+- HAProxy Enterprise.
+- AWS Application Load Balancer.
+- Google Cloud Load Balancing.
+
+We will explore load balancing in more detail later.
+
+## **3.2 Failure #2 — Database overload**
+
+### **The problem**
+
+Suppose our application has three backend servers.
+
+All three communicate with one PostgreSQL database.
+
+```
+          CLIENTS
+             |
+             v
+       LOAD BALANCER
+             |
+       +-----+-----+
+       |     |     |
+       v     v     v
+      API   API   API
+       |     |     |
+       +-----+-----+
+             |
+             v
+        +----------+
+        | DATABASE |
+        +----------+
+```
+
+The application servers can handle many requests, but the database might not.
+
+Why?
+
+Because every request may trigger database operations.
+
+For example:
+
+```
+SELECT * FROM products;
+```
+
+If thousands of users execute expensive queries simultaneously, the database may become overloaded.
+
+Possible causes:
+
+- Too many concurrent queries.
+- Missing indexes.
+- Expensive joins.
+- Large result sets.
+- Insufficient connection capacity.
+- Disk I/O limitations.
+- Inefficient database schema.
+- Repeated queries for identical data.
+
+### **Solution: Caching**
+
+Caching stores frequently accessed data in a faster storage layer so the application does not need to repeatedly query the database.
+
+[eventlooped.com](https://www.eventlooped.com/backend-system-design/cache-strategies?utm_source=chatgpt.com)
+
+```
+             CLIENT
+                |
+                v
+           BACKEND API
+                |
+                v
+             REDIS
+                |
+          +-----+-----+
+          |           |
+       CACHE HIT   CACHE MISS
+          |           |
+          v           v
+       RETURN     POSTGRESQL
+       DATA           |
+                      v
+                 STORE IN REDIS
+                      |
+                      v
+                  RETURN DATA
+```
+
+Example:
+
+A product catalog is requested frequently.
+
+Instead of querying PostgreSQL every time:
+
+1. The backend checks Redis.
+2. If the product exists in Redis, return it.
+3. Otherwise, query PostgreSQL.
+4. Store the result in Redis.
+5. Return the result.
+
+This is called the **cache-aside pattern**.
+
+Example using Spring Boot and Redis:
+
+```
+@Cacheable(value = "products", key = "#id")
+public Product findById(UUID id) {
+    return productRepository.findById(id)
+        .orElseThrow();
+}
+```
+
+The cache abstraction can retrieve a previously cached result rather than executing the method again.
+
+**Important:** Caching reduces database workload, but it does not automatically solve every database scalability problem.
+
+We must also consider cache expiration, invalidation, stale data, and memory limitations.
+
+## **3.3 Failure #3 — The machine dies**
+
+### **The problem**
+
+Imagine your entire application runs on one physical server.
+
+```
+         CLIENTS
+            |
+            v
+       +----------+
+       | SERVER 1 |
+       |          |
+       | API      |
+       | DATABASE|
+       +----------+
+```
+
+One day, the server experiences hardware failure.
+
+Consequences:
+
+- API becomes unavailable.
+- Database may become inaccessible.
+- Users cannot access the application.
+- Data may be lost if storage is damaged.
+
+This is a single point of failure.
+
+### **What is a single point of failure?**
+
+A Single Point of Failure (SPOF) is a component whose failure can cause the entire system, or a critical part of it, to stop functioning.
+
+Examples:
+
+- One application server.
+- One database server.
+- One network gateway.
+- One load balancer without redundancy.
+- One storage device.
+
+### **Solution 1: Replication**
+
+Replication means maintaining multiple copies of data or running multiple instances of a component.
+
+For databases:
+
+```
+             APPLICATION
+                  |
+                  v
+            PRIMARY DATABASE
+                  |
+             Replication
+                  |
+                  v
+            REPLICA DATABASE
+```
+
+If the primary database fails, a replica may be promoted to become the new primary.
+
+This is called failover.
+
+However, this is not necessarily automatic. It depends on the replication and failover architecture.
+
+### **Solution 2: Backups**
+
+A backup is a separate copy of data that can be used to recover from data loss or corruption.
+
+Examples:
+
+- Daily database backups.
+- Incremental backups.
+- Full backups.
+- Point-in-time recovery.
+- Off-site backups.
+
+**Replication is not a replacement for backups.**
+
+Why?
+
+If someone accidentally deletes important data, the deletion may also be replicated to the replica.
+
+A backup can provide a way to restore the previous state.
+
+### **Replication vs. Backup**
+
+| Replication                       | Backup                                     |
+| --------------------------------- | ------------------------------------------ |
+| Maintains additional copies       | Preserves recoverable copies               |
+| Helps with availability           | Helps with recovery                        |
+| Can support failover              | Supports restoration                       |
+| May replicate accidental deletion | Can recover earlier data                   |
+| Often continuously updated        | Usually taken periodically or continuously |
+
+### **Important recovery concepts**
+
+**RPO — Recovery Point Objective**
+
+The maximum acceptable amount of data loss, measured in time.
+
+Example:
+
+If RPO is 15 minutes, the recovery strategy aims to lose no more than 15 minutes of data.
+
+**RTO — Recovery Time Objective**
+
+The maximum acceptable time required to restore service.
+
+Example:
+
+If RTO is 30 minutes, the service should be restored within 30 minutes.

@@ -1,0 +1,107 @@
+---
+title: "Stateless and Stateful Architecture"
+description: "Session state, stateless APIs, JWT authentication, and horizontal scaling implications."
+---
+
+This is a fundamental concept when building horizontally scalable applications.
+
+## **11.1 What is a stateful application?**
+
+A stateful application stores information about a client's interaction in the application instance itself or in a session tied to it.
+
+Example:
+
+```
+USER A
+  |
+  v
+SERVER 1
+  |
+  v
+SESSION STORED IN SERVER 1
+```
+
+The application remembers information about the user's previous interactions.
+
+If the next request goes to Server 2, Server 2 may not know anything about that session.
+
+```
+REQUEST 1 -> SERVER 1
+REQUEST 2 -> SERVER 2
+
+SERVER 2 DOES NOT KNOW THE SESSION
+```
+
+This creates a problem when scaling.
+
+## **11.2 What is a stateless application?**
+
+A stateless application does not depend on information stored locally between requests to process the next request.
+
+Each request contains the information necessary to authenticate and process it, or retrieves the required state from an external system.
+
+Example:
+
+```
+USER
+ |
+ v
+LOAD BALANCER
+ |
+ +------------+------------+
+ |            |            |
+ v            v            v
+SERVER 1    SERVER 2    SERVER 3
+ |            |            |
+ +------------+------------+
+              |
+              v
+       SHARED DATA STORE
+```
+
+Any healthy server can handle the request.
+
+### **Example: JWT authentication**
+
+A client sends an access token with each request.
+
+```
+GET /api/v1/products HTTP/1.1
+Authorization: Bearer <JWT>
+```
+
+The server validates the token and extracts the required claims.
+
+The server does not need to remember the previous HTTP request.
+
+However, this does not mean the entire application is stateless.
+
+The application may still use databases, caches, refresh-token storage, and other external state stores.
+
+## **11.3 Stateful vs. Stateless comparison**
+
+| Stateful                               | Stateless                                          |
+| -------------------------------------- | -------------------------------------------------- |
+| Depends on stored session state        | Does not depend on local session state             |
+| Requests may need the same instance    | Requests can reach any instance                    |
+| Scaling requires session management    | Easier horizontal scaling                          |
+| Server failure may lose local sessions | Shared external state can survive instance failure |
+| Example: Local in-memory sessions      | Example: JWT-based API                             |
+
+## **11.4 Does stateless mean no database?**
+
+No.
+
+This is a common misunderstanding.
+
+A stateless API can still access PostgreSQL, Redis, and other persistent storage systems.
+
+Statelessness refers to the server's dependence on client-specific state between requests, not the absence of data storage.
+
+## **11.5 Important security consideration**
+
+JWTs are usually signed, not automatically encrypted.
+
+Their claims can often be decoded by anyone who has the token.
+
+Never put passwords, secrets, or sensitive private information inside ordinary JWT claims.

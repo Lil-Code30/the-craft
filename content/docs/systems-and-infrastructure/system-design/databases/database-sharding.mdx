@@ -1,0 +1,199 @@
+---
+title: "Database Sharding"
+description: "Shards, sharding strategies, hotspots, shard keys, and partitioning."
+---
+
+Sharding is a technique for distributing data across multiple independent database partitions, commonly across multiple database servers.
+
+It is used when one database instance is no longer sufficient for the required workload or storage.
+
+## **17.1 What is a shard?**
+
+A shard is one partition of a larger dataset.
+
+Imagine a database containing 100 million users.
+
+Instead of storing every user in one database, we distribute users across multiple databases.
+
+```
+                 APPLICATION
+                      |
+                      v
+                SHARD ROUTER
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+       SHARD 1     SHARD 2     SHARD 3
+       Users       Users       Users
+       1-33M       34-66M      67-100M
+```
+
+The application determines which shard contains the required data.
+
+## **17.2 Why shard a database?**
+
+Reasons include:
+
+- Storage limitations.
+- Write throughput limitations.
+- High database workload.
+- Need to distribute data across machines.
+- Independent capacity management.
+
+Sharding is more complex than simply adding a read replica.
+
+## **17.3 Sharding vs. replication**
+
+| Sharding                                        | Replication                             |
+| ----------------------------------------------- | --------------------------------------- |
+| Distributes different data partitions           | Copies the same data                    |
+| Primarily supports horizontal data distribution | Supports availability and read scaling  |
+| Each shard owns part of the dataset             | Replicas contain copies of primary data |
+| Queries may need routing                        | Reads may be distributed among replicas |
+
+Example:
+
+```
+SHARDING:
+
+DB 1: Users A-H
+DB 2: Users I-P
+DB 3: Users Q-Z
+```
+
+```
+REPLICATION:
+
+PRIMARY: All users
+REPLICA: All users
+REPLICA: All users
+```
+
+## **17.4 Sharding strategies**
+
+### **1. Range-based sharding**
+
+Data is distributed according to a range of values.
+
+Example:
+
+```
+User IDs 1-1000      -> SHARD 1
+User IDs 1001-2000   -> SHARD 2
+User IDs 2001-3000   -> SHARD 3
+```
+
+Advantages:
+
+- Simple routing.
+- Efficient range queries in some cases.
+
+Disadvantages:
+
+- Uneven distribution.
+- Hotspots when new records concentrate in one range.
+
+### **2. Hash-based sharding**
+
+A hash function determines the shard.
+
+Example:
+
+```
+shard = hash(user_id) % number_of_shards
+```
+
+For three shards:
+
+```
+hash(user_id) % 3
+
+Result 0 -> SHARD 1
+Result 1 -> SHARD 2
+Result 2 -> SHARD 3
+```
+
+Advantages:
+
+- Can distribute records relatively evenly.
+- Avoids some range-based hotspots.
+
+Disadvantages:
+
+- Range queries can be more complicated.
+- Changing the number of shards may require significant data redistribution.
+
+### **3. Geographic sharding**
+
+Data is distributed according to geographic location.
+
+Example:
+
+```
+Cameroon       -> AFRICA DB
+Canada         -> NORTH AMERICA DB
+France         -> EUROPE DB
+```
+
+This can help with regional latency, data residency, and regulatory requirements.
+
+## **17.5 Hotspots**
+
+A hotspot occurs when one shard receives significantly more workload than others.
+
+Example:
+
+```
+SHARD 1: 10% traffic
+SHARD 2: 80% traffic
+SHARD 3: 10% traffic
+```
+
+Even though data is distributed, the system can still experience a bottleneck.
+
+A good shard key should distribute both data and workload effectively.
+
+## **17.6 Choosing a shard key**
+
+The shard key is the attribute used to determine which shard stores a record.
+
+Good shard keys should ideally:
+
+- Distribute data evenly.
+- Distribute workload evenly.
+- Support common access patterns.
+- Avoid creating hotspots.
+- Minimize cross-shard queries.
+
+## **17.7 Database partitioning vs. sharding**
+
+These terms are related but different.
+
+**Partitioning**
+
+Divides a table into smaller parts, often within one database system.
+
+**Sharding**
+
+Distributes data across multiple database instances or servers.
+
+Example:
+
+```
+ONE DATABASE
+    |
+    +-- Partition 1
+    +-- Partition 2
+    +-- Partition 3
+```
+
+Versus:
+
+```
+DATABASE SERVER 1
+DATABASE SERVER 2
+DATABASE SERVER 3
+```
+
+Partitioning can improve manageability and query performance, but it does not automatically distribute database workload across multiple servers.

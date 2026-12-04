@@ -1,0 +1,143 @@
+---
+title: "Load Balancers"
+description: "Health checks, traffic distribution algorithms, and session persistence."
+---
+
+A load balancer distributes incoming traffic across multiple backend instances.
+
+It is particularly important when an application uses horizontal scaling.
+
+## **10.1 Why do we need health checks?**
+
+Imagine we have three backend instances.
+
+```
+             LOAD BALANCER
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       SERVER 1  SERVER 2  SERVER 3
+       HEALTHY   FAILED    HEALTHY
+```
+
+If the load balancer continues sending traffic to Server 2, users will receive errors.
+
+A health check allows the load balancer to determine whether an instance is capable of handling traffic.
+
+## **10.2 Types of health checks**
+
+**Liveness check**
+
+Determines whether the application process is alive and should continue running.
+
+If the application is deadlocked or irrecoverably unhealthy, the orchestrator may restart it.
+
+**Readiness check**
+
+Determines whether the application is ready to receive traffic.
+
+For example, an application might be running but still initializing its dependencies.
+
+**Startup check**
+
+Helps determine whether a slow-starting application has completed initialization.
+
+These checks are especially relevant in Kubernetes.
+
+### **Spring Boot example**
+
+With Spring Boot Actuator:
+
+```
+GET /actuator/health
+```
+
+A possible response:
+
+```
+{
+  "status": "UP"
+}
+```
+
+In production, readiness and liveness endpoints should be configured appropriately.
+
+A database outage, for example, does not always mean the application process itself needs to restart.
+
+## **10.3 Load balancing algorithms**
+
+Different algorithms determine how traffic is distributed.
+
+### **1. Round Robin**
+
+Requests are distributed sequentially.
+
+```
+Request 1 -> Server 1
+Request 2 -> Server 2
+Request 3 -> Server 3
+Request 4 -> Server 1
+Request 5 -> Server 2
+```
+
+Useful when servers have similar capacity and requests have relatively similar costs.
+
+### **2. Weighted Round Robin**
+
+Servers receive traffic according to assigned weights.
+
+Example:
+
+```
+Server 1: Weight 5
+Server 2: Weight 3
+Server 3: Weight 2
+```
+
+Server 1 receives a larger share of requests.
+
+Useful when machines have different capacities.
+
+### **3. Least Connections**
+
+Requests are sent to the server with the fewest active connections.
+
+Useful when requests have different durations.
+
+### **4. IP Hash**
+
+The client's IP address determines the backend server.
+
+This can provide session affinity, although IP-based routing has limitations due to NAT, proxies, and changing client addresses.
+
+### **5. Least Response Time**
+
+Traffic is directed toward servers according to their observed response time and connection load.
+
+The exact implementation depends on the load balancer.
+
+## **10.4 Session persistence (Sticky Sessions)**
+
+Sometimes a load balancer sends the same client to the same server.
+
+This is called session persistence or sticky sessions.
+
+Example:
+
+```
+USER A -> SERVER 1
+USER A -> SERVER 1
+USER A -> SERVER 1
+```
+
+This can help applications that store session information locally.
+
+However, it creates limitations:
+
+- Uneven traffic distribution.
+- Reduced flexibility.
+- Session loss if the server fails.
+- More difficult scaling.
+
+A distributed session store or stateless authentication approach may be preferable.

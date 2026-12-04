@@ -1,0 +1,78 @@
+---
+title: "Final Revision Sheet"
+description: "A concise recap, learning sequence, and recommended references."
+---
+
+These are the most important ideas to retain from this learning session.
+
+| Problem                               | Common solution                                         |
+| ------------------------------------- | ------------------------------------------------------- |
+| Server CPU/RAM exhaustion             | Horizontal scaling and load balancing                   |
+| Database overloaded by repeated reads | Caching                                                 |
+| Server failure                        | Redundancy and multiple instances                       |
+| Database failure                      | Replication and failover                                |
+| Data loss                             | Backups and recovery                                    |
+| Slow database queries                 | Indexes and query optimization                          |
+| Increasing database storage/workload  | Partitioning or sharding                                |
+| Session dependency between instances  | Stateless architecture or shared session storage        |
+| Too many API requests                 | Rate limiting                                           |
+| Slow static content delivery          | CDN                                                     |
+| Long-running operations               | Asynchronous processing                                 |
+| Increasing application complexity     | Modular architecture and appropriate service boundaries |
+
+## **The five fundamental questions to remember**
+
+1. **What are we building?** — Requirements.
+2. **How is it structured?** — Architecture.
+3. **Where does the data live?** — Data modeling and databases.
+4. **How does it handle growth?** — Scalability and performance.
+5. **What happens when something fails?** — Reliability and fault tolerance.
+
+## **Recommended learning order**
+
+After completing this introductory lesson, I recommend studying the following topics in sequence:
+
+## **System Design Learning Roadmap**
+
+1. **Foundations**
+
+   Current lesson
+
+   Client-server, HLD/LLD, requirements, monoliths, scaling.
+2. **Networking fundamentals**
+
+   DNS, TCP/IP, TLS, HTTP/HTTPS, reverse proxies, ports, sockets.
+3. **Database engineering**
+
+   PostgreSQL, normalization, transactions, isolation levels, indexes, query optimization, partitioning.
+4. **Caching**
+
+   Redis, eviction policies, TTL, cache invalidation, distributed caching.
+5. **Distributed systems**
+
+   Replication, sharding, consistency, CAP theorem, consensus, failure handling.
+6. **Asynchronous architecture**
+
+   Message queues, Kafka, RabbitMQ, event-driven architecture, retries, idempotency.
+7. **Production infrastructure**
+
+   Docker, Kubernetes, load balancing, CDN, autoscaling, cloud deployment.
+8. **Reliability and observability**
+
+   Logging, metrics, tracing, SLOs, SLIs, disaster recovery, monitoring.
+9. **Advanced architecture**
+
+   Microservices, API gateways, service discovery, distributed transactions, CQRS, event sourcing.
+
+## References and additional resources
+
+These are useful resources to accompany the notes.
+
+1. [Roadmap.sh — System Design](https://roadmap.sh/system-design?utm_source=chatgpt.com) — A visual learning roadmap.
+2. [System Design Primer](https://github.com/donnemartin/system-design-primer?utm_source=chatgpt.com) — Comprehensive GitHub repository with explanations and diagrams.
+3. [Martin Fowler](https://martinfowler.com/?utm_source=chatgpt.com) — Software architecture and distributed systems articles.
+4. [PostgreSQL Documentation](https://www.postgresql.org/docs/?utm_source=chatgpt.com) — Database internals, indexing, transactions and replication.
+5. [Redis Documentation](https://redis.io/docs/latest/?utm_source=chatgpt.com) — Caching and data structures.
+6. [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/?utm_source=chatgpt.com) — Health checks and application monitoring.
+7. [MDN HTTP Documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP?utm_source=chatgpt.com) — HTTP fundamentals.
+8. [AWS Architecture Center](https://aws.amazon.com/architecture/?utm_source=chatgpt.com) — Real-world architecture patterns.

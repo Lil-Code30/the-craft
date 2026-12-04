@@ -1,0 +1,13 @@
+{
+  "title": "System Design",
+  "icon": "Server",
+  "pages": [
+    "fundamentals",
+    "networking",
+    "scalability",
+    "databases",
+    "architecture",
+    "distributed-systems",
+    "case-studies"
+  ]
+}
