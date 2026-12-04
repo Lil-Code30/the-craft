@@ -1,0 +1,211 @@
+---
+title: "SQL vs. NoSQL"
+description: "Relational and non-relational database models, ACID properties, and selection trade-offs."
+---
+
+A database stores and manages application data.
+
+There are different database models, each with different characteristics.
+
+The two broad categories discussed here are relational (SQL) and non-relational (NoSQL) databases.
+
+## **13.1 SQL databases**
+
+SQL stands for Structured Query Language.
+
+Relational databases organize data into tables with rows and columns.
+
+Examples:
+
+- PostgreSQL.
+- MySQL.
+- Microsoft SQL Server.
+- Oracle Database.
+
+Example:
+
+**users**
+
+| id | name  | email              |
+| -- | ----- | ------------------ |
+| 1  | Alice | alice\@example.com |
+| 2  | Bob   | bob\@example.com   |
+
+**orders**
+
+| id  | user_id | total  |
+| --- | ------- | ------ |
+| 101 | 1       | 150.00 |
+| 102 | 2       | 250.00 |
+| 103 | 1       | 75.00  |
+
+The `user_id` column connects orders to users.
+
+This relationship is enforced using a foreign key.
+
+### **Important characteristics**
+
+- Structured schemas.
+- Relationships.
+- Primary keys.
+- Foreign keys.
+- Transactions.
+- Constraints.
+- SQL queries.
+- ACID transaction properties.
+
+## **13.2 ACID properties**
+
+ACID describes important properties of database transactions.
+
+### **Atomicity**
+
+A transaction either completes entirely or does not take effect.
+
+Example:
+
+Transferring money between two accounts requires:
+
+1. Deducting money from Account A.
+2. Adding money to Account B.
+
+Both operations should succeed together.
+
+### **Consistency**
+
+A transaction should preserve defined database rules and constraints.
+
+Example:
+
+An account balance must not violate the application's required business constraints.
+
+### **Isolation**
+
+Concurrent transactions should not interfere in ways that violate the selected isolation guarantees.
+
+### **Durability**
+
+Once a transaction is committed, its changes should survive failures according to the database's durability guarantees.
+
+## **13.3 NoSQL databases**
+
+NoSQL databases use data models other than the traditional relational table model.
+
+Common categories:
+
+| Type        | Description                    | Example   |
+| ----------- | ------------------------------ | --------- |
+| Document    | Stores document-shaped data    | MongoDB   |
+| Key-value   | Stores key/value pairs         | Redis     |
+| Wide-column | Stores data in column families | Cassandra |
+| Graph       | Stores nodes and relationships | Neo4j     |
+
+### **Document database example**
+
+MongoDB document:
+
+```
+{
+  "_id": "order-101",
+  "customer": {
+    "name": "Alice",
+    "email": "alice@example.com"
+  },
+  "items": [
+    {
+      "product": "Laptop",
+      "quantity": 1,
+      "price": 1200
+    },
+    {
+      "product": "Mouse",
+      "quantity": 2,
+      "price": 25
+    }
+  ],
+  "status": "PAID"
+}
+```
+
+Instead of splitting everything into related tables, the application can store related information together in a document.
+
+This can be useful when the application frequently retrieves the entire document.
+
+## **13.4 SQL vs. NoSQL comparison**
+
+| Feature         | SQL                                | NoSQL                                           |
+| --------------- | ---------------------------------- | ----------------------------------------------- |
+| Data model      | Relational tables                  | Multiple models                                 |
+| Schema          | Usually predefined                 | Often flexible                                  |
+| Relationships   | Native relational support          | Depends on database model                       |
+| Joins           | Commonly supported                 | Varies                                          |
+| Transactions    | Strong support                     | Varies by database                              |
+| Scaling         | Vertical and horizontal approaches | Often designed with distributed scaling in mind |
+| Best suited for | Relational and structured data     | Workloads matching specific NoSQL models        |
+
+Do not assume every SQL database only scales vertically or every NoSQL database automatically scales horizontally.
+
+Both categories have multiple scaling strategies.
+
+## **13.5 When should you use SQL?**
+
+SQL is a strong choice when:
+
+- Data has meaningful relationships.
+- Referential integrity matters.
+- Transactions are important.
+- Complex queries are needed.
+- The schema is relatively structured.
+
+Examples:
+
+- Banking.
+- ERP.
+- Inventory.
+- Accounting.
+- Order management.
+- Customer management.
+
+## **13.6 When should you use NoSQL?**
+
+NoSQL may be appropriate when:
+
+- The data model fits a specific NoSQL database.
+- Flexible document structures are useful.
+- Very high-volume distributed access is required.
+- Key-value access is the dominant pattern.
+- The application's access patterns favor denormalized data.
+
+Examples:
+
+- Distributed event storage.
+- Session storage.
+- Caching.
+- Product catalogs with highly variable attributes.
+- Graph relationship analysis.
+
+## **13.7 Can we use both?**
+
+Absolutely.
+
+This is called polyglot persistence.
+
+Example:
+
+```
+               APPLICATION
+                    |
+        +-----------+-----------+
+        |           |           |
+        v           v           v
+    PostgreSQL    Redis      MongoDB
+        |           |           |
+        v           v           v
+   Business DB   Cache      Documents
+```
+
+Each database serves a specific purpose.
+
+However, multiple database technologies introduce operational and consistency complexity.
+
+**Practical principle:** Choose a database based on data requirements and access patterns, not because a technology is fashionable.

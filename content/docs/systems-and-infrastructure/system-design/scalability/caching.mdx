@@ -1,0 +1,287 @@
+---
+title: "Caching"
+description: "Cache hierarchy, cache-aside, write-through, write-behind, invalidation, TTL, and Redis."
+---
+
+Caching stores data temporarily in a faster storage layer to reduce repeated computation or data retrieval.
+
+It is one of the most commonly used techniques for improving system performance.
+
+## **15.1 Why do we need caching?**
+
+Consider an application where 10,000 users request the same product.
+
+Without caching:
+
+```
+10,000 REQUESTS
+       |
+       v
+BACKEND API
+       |
+       v
+POSTGRESQL
+       |
+       v
+10,000 DATABASE OPERATIONS
+```
+
+With caching:
+
+```
+10,000 REQUESTS
+       |
+       v
+BACKEND API
+       |
+       v
+      REDIS
+       |
+       +---- CACHE HIT ----> RETURN DATA
+       |
+       +---- CACHE MISS ---> POSTGRESQL
+```
+
+The objective is to avoid unnecessary database queries.
+
+## **15.2 Cache hierarchy**
+
+Caching can happen at different levels.
+
+```
+           CLIENT
+              |
+              v
+       BROWSER CACHE
+              |
+              v
+           CDN CACHE
+              |
+              v
+       APPLICATION CACHE
+              |
+              v
+          REDIS CACHE
+              |
+              v
+          DATABASE
+```
+
+Examples:
+
+| Cache                 | Purpose                                       |
+| --------------------- | --------------------------------------------- |
+| Browser cache         | Stores resources locally                      |
+| CDN cache             | Stores content closer to users                |
+| Application memory    | Stores frequently used data in process memory |
+| Redis                 | Shared in-memory data store                   |
+| Database buffer cache | Keeps frequently accessed pages in memory     |
+
+## **15.3 Cache-aside pattern**
+
+This is a common caching strategy.
+
+Process:
+
+1. Application checks the cache.
+2. If the data exists, return it.
+3. Otherwise, retrieve the data from the database.
+4. Store it in the cache.
+5. Return the data.
+
+Pseudocode:
+
+```
+Product getProduct(UUID id) {
+
+    Product cached = redis.get(id);
+
+    if (cached != null) {
+        return cached;
+    }
+
+    Product product = database.findById(id);
+
+    redis.set(id, product);
+
+    return product;
+}
+```
+
+## **15.4 Write-through caching**
+
+When the application updates data, it writes to the cache and the database according to the write-through strategy.
+
+Conceptually:
+
+```
+APPLICATION
+     |
+     v
+CACHE
+     |
+     v
+DATABASE
+```
+
+The goal is to keep the cache synchronized with writes.
+
+The exact consistency guarantees depend on implementation.
+
+## **15.5 Write-behind caching**
+
+The application writes to the cache first.
+
+The database is updated asynchronously afterward.
+
+```
+APPLICATION
+     |
+     v
+CACHE
+     |
+     v
+ASYNC WRITE
+     |
+     v
+DATABASE
+```
+
+Advantages:
+
+- Can reduce immediate database write pressure.
+- May improve write throughput.
+
+Disadvantages:
+
+- Data can be lost if not persisted correctly.
+- Database and cache can temporarily disagree.
+- Recovery and retry mechanisms are necessary.
+
+This pattern requires careful durability design.
+
+## **15.6 Cache invalidation**
+
+One of the hardest problems in caching is keeping cached data accurate.
+
+Suppose a product's price changes.
+
+PostgreSQL:
+
+```
+Product price = 100
+```
+
+Redis:
+
+```
+Product price = 100
+```
+
+An administrator changes the price to 120.
+
+PostgreSQL:
+
+```
+Product price = 120
+```
+
+Redis:
+
+```
+Product price = 100
+```
+
+Now users may receive stale data.
+
+Possible solutions:
+
+- Delete the cached entry after updating the database.
+- Update the cached value.
+- Use a short expiration time.
+- Use event-driven invalidation.
+- Use versioning or other consistency mechanisms.
+
+Example:
+
+```
+@CacheEvict(value = "products", key = "#id")
+public void updateProduct(UUID id, UpdateProductRequest request) {
+    // Update product
+}
+```
+
+## **15.7 TTL — Time to Live**
+
+TTL defines how long cached data remains valid before expiration.
+
+Example:
+
+```
+Cache key: product:123
+Value: Laptop
+TTL: 300 seconds
+```
+
+After five minutes, the entry expires unless refreshed.
+
+TTL helps limit how long stale data remains available.
+
+## **15.8 Cache stampede**
+
+A cache stampede happens when an expired or missing cache entry causes many requests to simultaneously query the database.
+
+Example:
+
+```
+CACHE EXPIRES
+      |
+      v
+1,000 REQUESTS
+      |
+      v
+1,000 DATABASE QUERIES
+```
+
+Possible solutions:
+
+- Request coalescing.
+- Distributed locks.
+- Refreshing cache before expiration.
+- Randomized TTL.
+- Background refresh.
+
+## **15.9 Redis**
+
+Redis is an in-memory data store that supports multiple data structures.
+
+Common use cases:
+
+- Caching.
+- Session storage.
+- Rate limiting.
+- Counters.
+- Distributed coordination.
+- Queues and streams.
+
+Example Redis commands:
+
+```
+SET product:123 "Laptop"
+```
+
+```
+GET product:123
+```
+
+```
+EXPIRE product:123 300
+```
+
+```
+DEL product:123
+```
+
+Redis is not simply a replacement for PostgreSQL.
+
+They solve different problems.

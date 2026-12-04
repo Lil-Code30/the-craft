@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "introduction",
+    "servers-and-runtime",
+    "system-failures",
+    "high-level-vs-low-level-design",
+    "requirements",
+    "questions-before-designing",
+    "terminology",
+    "system-design-fundamentals"
+  ]
+}

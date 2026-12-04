@@ -1,0 +1,208 @@
+---
+title: "Monoliths and Microservices"
+description: "Monolithic, modular monolith, and microservices architectures and their trade-offs."
+---
+
+One of the most important architectural decisions is how to organize an application's backend.
+
+There are two commonly discussed approaches:
+
+1. Monolithic architecture.
+2. Microservices architecture.
+
+## **7.1 What is a monolith?**
+
+A monolith is an application deployed as one primary application unit.
+
+Its functionality is contained within the same deployable application.
+
+Example:
+
+```
+             CLIENT
+                |
+                v
+         SPRING BOOT API
+                |
+     +----------+----------+
+     |          |          |
+     v          v          v
+   AUTH       SALES     INVENTORY
+     |          |          |
+     +----------+----------+
+                |
+                v
+            POSTGRESQL
+```
+
+All modules run inside the same application process.
+
+For example, a single Spring Boot application might contain:
+
+```
+prodigo-api/
+|
++-- auth/
+|
++-- tenant/
+|
++-- inventory/
+|
++-- sales/
+|
++-- invoicing/
+|
++-- payments/
+|
++-- common/
+|
++-- application/
+```
+
+The modules are logically separated but deployed together.
+
+### **Advantages of a monolith**
+
+- Easier initial development.
+- Simpler deployment.
+- Easier debugging.
+- Lower infrastructure complexity.
+- Straightforward communication between modules.
+- Easier database transactions.
+- Less network communication.
+
+### **Disadvantages**
+
+- The application may become difficult to maintain if poorly structured.
+- Modules may become tightly coupled.
+- Scaling individual features independently is difficult.
+- Deploying one small change may require redeploying the whole application.
+- A failure in the application process may affect all modules.
+
+Important: A monolith is not automatically poorly designed.
+
+A well-structured monolith can remain maintainable and scalable for a long time.
+
+## **7.2 What are microservices?**
+
+Microservices architecture divides an application into independently deployable services.
+
+Each service owns a specific business capability.
+
+Example:
+
+[wasilzafar.com](https://www.wasilzafar.com/pages/series/system-design/system-design-microservices-architecture.html?utm_source=chatgpt.com)
+
+```
+                   CLIENT
+                      |
+                      v
+                 API GATEWAY
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+       AUTH         ORDER      PRODUCT
+       SERVICE      SERVICE    SERVICE
+          |           |           |
+          v           v           v
+       AUTH DB      ORDER DB    PRODUCT DB
+
+                      |
+                      v
+                PAYMENT SERVICE
+                      |
+                      v
+                  PAYMENT DB
+```
+
+Each service:
+
+- Has its own responsibility.
+- Can be deployed independently.
+- Can be scaled independently.
+- Communicates through network protocols.
+- May own its own database.
+
+Services commonly communicate using:
+
+- HTTP/REST.
+- gRPC.
+- Message brokers.
+- Event-driven messaging.
+
+### **Advantages**
+
+- Independent deployment.
+- Independent scaling.
+- Clearer ownership boundaries.
+- Different services can use different technologies.
+- Better isolation of some failures.
+- Teams can work independently.
+
+### **Disadvantages**
+
+- More operational complexity.
+- Network failures become part of normal application behavior.
+- Distributed transactions become difficult.
+- Monitoring and debugging become more complicated.
+- Data consistency requires additional consideration.
+- Infrastructure costs may increase.
+
+## **7.3 When should you split a monolith?**
+
+Do not split a monolith just because the application has many modules.
+
+Consider splitting when:
+
+1. A module needs independent scaling.
+2. A module has substantially different resource requirements.
+3. Teams need independent deployment.
+4. A business capability has a clear boundary.
+5. The existing architecture creates genuine operational bottlenecks.
+6. The benefits justify the added distributed-system complexity.
+
+Example:
+
+An e-commerce application might initially be a monolith.
+
+Later, its image processing workload becomes extremely CPU-intensive.
+
+You could extract image processing into a separate service without necessarily extracting every other module.
+
+## **7.4 Modular monolith**
+
+A modular monolith combines the simplicity of monolithic deployment with clear internal boundaries.
+
+```
+              PRODIGO API
+                   |
+     +-------------+-------------+
+     |             |             |
+     v             v             v
+   AUTH          SALES        INVENTORY
+     |             |             |
+     +-------------+-------------+
+                   |
+                   v
+               DATABASE
+```
+
+Each module should have:
+
+- Its own domain logic.
+- Clearly defined interfaces.
+- Controlled access to other modules.
+- Well-defined responsibilities.
+
+The goal is to avoid uncontrolled dependencies.
+
+### **Important distinction**
+
+| Architecture     | Deployment                    | Internal structure                |
+| ---------------- | ----------------------------- | --------------------------------- |
+| Monolith         | One application unit          | Can be poorly or well modularized |
+| Modular monolith | One application unit          | Explicit module boundaries        |
+| Microservices    | Multiple independent services | Distributed business capabilities |
+
+**Engineering principle:** Start with the simplest architecture that satisfies the actual requirements. Introduce complexity when a measurable need justifies it.

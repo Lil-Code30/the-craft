@@ -1,0 +1,271 @@
+---
+title: "How an HTTP Request Travels"
+description: "DNS, TCP, TLS, HTTP, backend processing, methods, and status codes."
+---
+
+Understanding the request lifecycle is essential for backend development and system design.
+
+When a user accesses an application, many operations happen before the backend controller receives the request.
+
+## **9.1 Complete request lifecycle**
+
+Imagine a user visits:
+
+```
+https://api.prodigo.com/api/v1/products
+```
+
+The request follows approximately this path:
+
+[medium.com](https://medium.com/%40katongole.roy100/what-happens-when-you-type-https-www-google-com-in-your-browser-and-press-enter-c91d7dbcd2f0?utm_source=chatgpt.com)
+
+```
+USER
+ |
+ v
+BROWSER
+ |
+ v
+DNS RESOLUTION
+ |
+ v
+IP ADDRESS
+ |
+ v
+TCP CONNECTION
+ |
+ v
+TLS HANDSHAKE
+ |
+ v
+HTTP REQUEST
+ |
+ v
+LOAD BALANCER
+ |
+ v
+REVERSE PROXY (if present)
+ |
+ v
+BACKEND APPLICATION
+ |
+ v
+AUTHENTICATION
+ |
+ v
+AUTHORIZATION
+ |
+ v
+CONTROLLER
+ |
+ v
+SERVICE / BUSINESS LOGIC
+ |
+ v
+REPOSITORY
+ |
+ v
+DATABASE
+ |
+ v
+RESPONSE
+ |
+ v
+CLIENT
+```
+
+Let's understand each stage.
+
+## **9.2 DNS resolution**
+
+DNS stands for Domain Name System.
+
+Its responsibility is to translate domain names into IP addresses.
+
+Example:
+
+```
+api.prodigo.com
+       |
+       v
+DNS RESOLUTION
+       |
+       v
+203.0.113.10
+```
+
+Computers communicate over networks using IP addresses, not domain names.
+
+DNS allows humans to use readable names.
+
+DNS records include:
+
+| Record | Purpose                                         |
+| ------ | ----------------------------------------------- |
+| A      | Maps a domain to an IPv4 address                |
+| AAAA   | Maps a domain to an IPv6 address                |
+| CNAME  | Points one domain name to another               |
+| MX     | Defines mail servers                            |
+| TXT    | Stores text information, often for verification |
+
+DNS responses may be cached by browsers, operating systems, and DNS resolvers.
+
+## **9.3 TCP connection**
+
+TCP stands for Transmission Control Protocol.
+
+It establishes a reliable connection between two endpoints.
+
+TCP provides:
+
+- Ordered delivery.
+- Error detection.
+- Retransmission of lost data.
+- Flow control.
+- Congestion control.
+
+TCP connection establishment commonly uses a three-way handshake.
+
+```
+CLIENT                    SERVER
+  |                          |
+  |-------- SYN ------------>|
+  |                          |
+  |<------ SYN-ACK -----------|
+  |                          |
+  |-------- ACK ------------>|
+  |                          |
+  |    CONNECTION READY      |
+```
+
+The three messages are:
+
+1. SYN: Client requests a connection.
+2. SYN-ACK: Server acknowledges and responds.
+3. ACK: Client acknowledges the response.
+
+TCP is connection-oriented.
+
+## **9.4 TLS handshake**
+
+TLS stands for Transport Layer Security.
+
+TLS provides:
+
+- Encryption.
+- Authentication of the server.
+- Integrity protection.
+
+HTTPS is HTTP protected by TLS.
+
+During the TLS handshake, the client and server negotiate security parameters and establish encryption keys.
+
+This prevents attackers from easily reading or modifying traffic in transit.
+
+## **9.5 HTTP request**
+
+After the connection is established, the client sends an HTTP request.
+
+Example:
+
+```
+GET /api/v1/products HTTP/1.1
+Host: api.prodigo.com
+Authorization: Bearer <access-token>
+Accept: application/json
+```
+
+The server processes the request and returns a response.
+
+Example:
+
+```
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "data": [
+    {
+      "id": "123",
+      "name": "Laptop",
+      "price": 1200
+    }
+  ]
+}
+```
+
+## **9.6 Backend processing**
+
+In a Spring Boot application:
+
+```
+HTTP REQUEST
+     |
+     v
+Servlet Container
+     |
+     v
+Security Filters
+     |
+     v
+DispatcherServlet
+     |
+     v
+Controller
+     |
+     v
+Service
+     |
+     v
+Repository
+     |
+     v
+PostgreSQL
+```
+
+Each layer has a specific responsibility.
+
+| Layer      | Responsibility                     |
+| ---------- | ---------------------------------- |
+| Filters    | Cross-cutting request processing   |
+| Security   | Authentication and authorization   |
+| Controller | HTTP request and response handling |
+| Service    | Business logic                     |
+| Repository | Data access                        |
+| Database   | Persistent storage                 |
+
+## **9.7 HTTP methods**
+
+Common HTTP methods:
+
+| Method | Purpose                     | Example              |
+| ------ | --------------------------- | -------------------- |
+| GET    | Retrieve data               | Get products         |
+| POST   | Create or submit data       | Create an order      |
+| PUT    | Replace a resource          | Replace product      |
+| PATCH  | Partially update a resource | Change product price |
+| DELETE | Delete a resource           | Delete product       |
+
+## **9.8 HTTP status codes**
+
+| Code | Meaning               |
+| ---- | --------------------- |
+| 200  | OK                    |
+| 201  | Created               |
+| 204  | No Content            |
+| 400  | Bad Request           |
+| 401  | Unauthorized          |
+| 403  | Forbidden             |
+| 404  | Not Found             |
+| 409  | Conflict              |
+| 422  | Unprocessable Content |
+| 429  | Too Many Requests     |
+| 500  | Internal Server Error |
+| 502  | Bad Gateway           |
+| 503  | Service Unavailable   |
+| 504  | Gateway Timeout       |
+
+Important distinction:
+
+- 401: The request lacks valid authentication credentials.
+- 403: The server understands the request but refuses authorization.

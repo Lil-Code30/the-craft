@@ -1,0 +1,163 @@
+---
+title: "Database Replication"
+description: "Primary-replica architectures, synchronous and asynchronous replication, lag, and failover."
+---
+
+Replication means maintaining copies of database data across multiple database instances.
+
+It can improve availability, distribute read traffic, and support recovery strategies.
+
+## **16.1 Primary-replica architecture**
+
+A common database replication architecture uses:
+
+- One primary database.
+- One or more replicas.
+
+```
+                APPLICATION
+                     |
+                     v
+               PRIMARY DB
+                     |
+          +----------+----------+
+          |                     |
+          v                     v
+       REPLICA 1             REPLICA 2
+```
+
+The primary generally handles writes.
+
+Replicas receive changes from the primary and may serve reads.
+
+This is often called primary-replica or leader-follower replication.
+
+## **16.2 Write operations**
+
+Example:
+
+```
+UPDATE products
+SET price = 120
+WHERE id = '123';
+```
+
+The application sends the write to the primary database.
+
+The change is then propagated to replicas.
+
+## **16.3 Read operations**
+
+Read requests can be distributed across replicas.
+
+```
+WRITE REQUEST
+     |
+     v
+PRIMARY DB
+
+READ REQUEST
+     |
+     v
+REPLICA 1 / REPLICA 2
+```
+
+This can reduce the read workload on the primary.
+
+## **16.4 Synchronous replication**
+
+With synchronous replication, a commit waits for acknowledgement from the required synchronous standby or standbys according to the configured policy.
+
+Advantages:
+
+\- Stronger guarantees against losing acknowledged transactions during certain failures.
+
+Disadvantages:
+
+- Additional write latency.
+- Dependence on replica availability and network communication.
+
+## **16.5 Asynchronous replication**
+
+With asynchronous replication, the primary can commit without waiting for the replica to confirm that it has received the change.
+
+Advantages:
+
+- Lower write latency.
+- Less dependence on replica response time.
+
+Disadvantages:
+
+- Replicas may temporarily contain older data.
+- Recent committed changes may be lost during certain failures.
+
+## **16.6 Replication lag**
+
+Replication lag is the delay between a change being committed on the primary and becoming visible on a replica.
+
+Example:
+
+```
+PRIMARY:
+Product price = 120
+
+REPLICA:
+Product price = 100
+```
+
+A user might read outdated data from the replica.
+
+This is called a stale read.
+
+Solutions depend on business requirements:
+
+- Read from the primary for critical operations.
+- Wait until the replica catches up.
+- Use session consistency techniques.
+- Track replication positions or transaction visibility.
+
+## **16.7 Failover**
+
+Failover is the process of switching from a failed primary to another database instance.
+
+```
+BEFORE FAILURE
+
+PRIMARY DB
+     |
+     v
+REPLICA DB
+
+AFTER FAILURE
+
+PRIMARY DB: FAILED
+
+REPLICA DB
+     |
+     v
+PROMOTED TO PRIMARY
+```
+
+Failover can be automatic or manual.
+
+It requires careful handling of:
+
+- Replica freshness.
+- Split-brain scenarios.
+- Client connection changes.
+- Promotion.
+- Recovery of the old primary.
+
+## **16.8 PostgreSQL replication**
+
+PostgreSQL supports physical streaming replication and logical replication.
+
+**Physical streaming replication**
+
+Replicates changes at the storage/WAL level to maintain a physical standby.
+
+**Logical replication**
+
+Replicates selected database changes using a logical representation of those changes.
+
+These mechanisms serve different purposes and have different limitations.

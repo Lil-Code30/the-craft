@@ -1,0 +1,168 @@
+---
+title: "Data Modeling and Access Patterns"
+description: "Designing data structures around application queries and read/write workloads."
+---
+
+Database design should not begin by randomly creating tables.
+
+It should begin by understanding how the application uses data.
+
+This is called access-pattern-driven data modeling.
+
+## **12.1 What is an access pattern?**
+
+An access pattern describes how an application reads, creates, updates, or deletes data.
+
+Examples:
+
+- Get a product by ID.
+- Find all products belonging to an organization.
+- Retrieve an order and its items.
+- Find all invoices for a customer.
+- List the most recent transactions.
+- Search products by name.
+
+These operations determine how data should be structured and indexed.
+
+## **12.2 Example: E-commerce application**
+
+Suppose our application needs to manage:
+
+- Users.
+- Products.
+- Orders.
+- Order items.
+
+We first identify the entities.
+
+```
+USER
+ |
+ +---- creates ----> ORDER
+                         |
+                         |
+                         v
+                     ORDER ITEM
+                         |
+                         v
+                       PRODUCT
+```
+
+## **12.3 Relational data model**
+
+A possible relational schema:
+
+```
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL
+);
+
+CREATE TABLE products (
+    id UUID PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    price DECIMAL(12, 2) NOT NULL
+);
+
+CREATE TABLE orders (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id),
+    total DECIMAL(12, 2) NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE order_items (
+    id UUID PRIMARY KEY,
+    order_id UUID NOT NULL REFERENCES orders(id),
+    product_id UUID NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL,
+    unit_price DECIMAL(12, 2) NOT NULL
+);
+```
+
+## **12.4 Why identify access patterns first?**
+
+Imagine the most common operation is:
+
+> Retrieve all orders belonging to a particular user, ordered by creation date.
+
+The SQL query might be:
+
+```
+SELECT *
+FROM orders
+WHERE user_id = :userId
+ORDER BY created_at DESC;
+```
+
+We should consider an index on:
+
+```
+CREATE INDEX idx_orders_user_created
+ON orders(user_id, created_at DESC);
+```
+
+The data model and index are influenced by the application's access pattern.
+
+## **12.5 Read-heavy vs. Write-heavy workloads**
+
+Applications have different data access characteristics.
+
+**Read-heavy application**
+
+Most operations retrieve data.
+
+Examples:
+
+- News websites.
+- Product catalogs.
+- Documentation platforms.
+- Social media feeds.
+
+Possible optimizations:
+
+- Caching.
+- Read replicas.
+- Appropriate indexes.
+- Materialized views.
+- CDN for static content.
+
+**Write-heavy application**
+
+Most operations create or update data.
+
+Examples:
+
+- Financial transaction systems.
+- Event ingestion platforms.
+- Logging systems.
+- High-volume telemetry applications.
+
+Possible optimizations:
+
+- Efficient write paths.
+- Batch operations.
+- Partitioning.
+- Asynchronous processing where appropriate.
+- Careful transaction design.
+
+## **12.6 Estimate read/write ratio**
+
+Example:
+
+```
+Total requests: 10,000 per second
+
+Reads: 8,000 per second
+Writes: 2,000 per second
+
+Read ratio: 80%
+Write ratio: 20%
+```
+
+The system is read-heavy.
+
+This information helps determine whether caching and read replicas might be beneficial.
+
+**Important:** Reads and writes should be counted at the appropriate workload level. One HTTP request can produce multiple database queries.

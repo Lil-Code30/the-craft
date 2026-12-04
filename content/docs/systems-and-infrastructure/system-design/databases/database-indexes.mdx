@@ -1,0 +1,206 @@
+---
+title: "Database Indexes"
+description: "How indexes work, common index types, composite indexes, and query performance."
+---
+
+Indexes are one of the most important tools for improving database query performance.
+
+## **14.1 What is a database index?**
+
+A database index is a data structure that helps the database locate rows more efficiently.
+
+Think of a book.
+
+Without an index, finding a particular topic might require reading every page.
+
+With an index, you can look up the topic and jump directly to the relevant page.
+
+A database index serves a similar purpose.
+
+## **14.2 Without an index**
+
+Imagine a products table with one million records.
+
+```
+SELECT *
+FROM products
+WHERE name = 'Laptop';
+```
+
+Without a suitable index, PostgreSQL may perform a sequential scan.
+
+```
+PRODUCTS TABLE
+
+Row 1       -> Check
+Row 2       -> Check
+Row 3       -> Check
+Row 4       -> Check
+...
+Row 1,000,000 -> Check
+```
+
+This can become expensive as the table grows.
+
+## **14.3 With an index**
+
+Create an index:
+
+```
+CREATE INDEX idx_products_name
+ON products(name);
+```
+
+The database can use the index to locate matching entries more efficiently.
+
+Conceptually:
+
+```
+              INDEX
+                |
+       +--------+--------+
+       |        |        |
+     Laptop   Mouse    Phone
+       |        |        |
+       v        v        v
+     ROW 5    ROW 9    ROW 12
+```
+
+The database does not necessarily read every row.
+
+## **14.4 B-tree indexes**
+
+B-tree indexes are widely used in relational databases, including PostgreSQL.
+
+They maintain an ordered structure that supports efficient searches.
+
+They are useful for:
+
+- Equality comparisons.
+- Range comparisons.
+- Sorting.
+- Prefix searches under appropriate collation and operator conditions.
+
+Examples:
+
+```
+CREATE INDEX idx_users_email
+ON users(email);
+```
+
+```
+SELECT *
+FROM users
+WHERE email = 'alice@example.com';
+```
+
+Range example:
+
+```
+SELECT *
+FROM orders
+WHERE created_at >= '2026-01-01';
+```
+
+## **14.5 Types of indexes**
+
+Common PostgreSQL index types include:
+
+| Index  | Typical use                        |
+| ------ | ---------------------------------- |
+| B-tree | Equality, ranges, ordering         |
+| Hash   | Equality comparisons               |
+| GIN    | JSONB, arrays, full-text search    |
+| GiST   | Geometric and specialized searches |
+| BRIN   | Large physically correlated tables |
+
+The right index depends on the data and query operators.
+
+## **14.6 Composite indexes**
+
+A composite index contains multiple columns.
+
+Example:
+
+```
+CREATE INDEX idx_orders_user_status
+ON orders(user_id, status);
+```
+
+Useful query:
+
+```
+SELECT *
+FROM orders
+WHERE user_id = '...'
+AND status = 'PAID';
+```
+
+### **Column order matters**
+
+For a B-tree composite index on:
+
+```
+(user_id, status)
+```
+
+It is generally most useful for queries that constrain the leading column, such as:
+
+```
+WHERE user_id = '...'
+```
+
+It may also support queries constraining both columns.
+
+But a query filtering only on `status` may not efficiently use this index.
+
+The order of columns should reflect common query patterns.
+
+## **14.7 Indexes have costs**
+
+Indexes are not free.
+
+They introduce:
+
+- Additional disk usage.
+- Memory overhead.
+- Write overhead.
+- Maintenance overhead.
+- Additional work during updates and deletes.
+
+When a row changes, related indexes may also need updating.
+
+Creating an index on every column is not a good strategy.
+
+## **14.8 How do you inspect query performance?**
+
+PostgreSQL provides:
+
+```
+EXPLAIN
+SELECT *
+FROM products
+WHERE name = 'Laptop';
+```
+
+For actual execution statistics:
+
+```
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT *
+FROM products
+WHERE name = 'Laptop';
+```
+
+Important concepts:
+
+- Sequential Scan.
+- Index Scan.
+- Index Only Scan.
+- Bitmap Index Scan.
+- Estimated rows.
+- Actual rows.
+- Execution time.
+- Buffer reads.
+
+`EXPLAIN ANALYZE` actually executes the query, so be careful when using it with statements that modify data.

@@ -1,0 +1,4223 @@
+---
+title: System Design for Beginner
+description: Learning path · Fundamentals → Architecture → Scalability → Data → Distributed Systems
+---
+
+# System Design for Beginners — Complete Study Notes
+
+Learning path · Fundamentals → Architecture → Scalability → Data → Distributed Systems
+
+## Table of contents
+
+1. Introduction to System Design
+2. Servers and Where Code Lives
+3. Understanding System Failures
+   - CPU and RAM exhaustion
+   - Database overload
+   - Machine failure
+4. High-Level Design vs. Low-Level Design
+5. Functional vs. Non-Functional Requirements
+6. Five Questions Before Designing a System
+7. Monolith vs. Microservices
+8. Vertical vs. Horizontal Scaling
+9. How an HTTP Request Travels
+10. Load Balancers
+11. Stateless vs. Stateful Architecture
+12. Data Modeling and Access Patterns
+13. SQL vs. NoSQL
+14. Database Indexes
+15. Caching
+16. Database Replication
+17. Database Sharding
+18. Putting Everything Together
+19. Important System Design Terminology
+20. Knowledge Check and Practical Exercises
+
+# 1. Introduction to System Design
+
+## 1.1 What is System Design?
+
+System design is the process of defining how different components of a software application work together to satisfy a particular set of requirements.
+
+It involves deciding:
+
+- What components does the application need?
+- How do these components communicate?
+- Where is data stored?
+- How are requests processed?
+- How does the system handle failures?
+- How does the application support more users?
+- How do we maintain performance, security, and reliability?
+
+In simple terms:
+
+**System design is about deciding how to build software that works correctly, efficiently, and reliably as it grows.**
+
+### **Example: Designing an e-commerce application**
+
+Imagine building an application where users can:
+
+- Create accounts.
+- Browse products.
+- Add products to their carts.
+- Place orders.
+- Make payments.
+- Track deliveries.
+
+A basic application might look like this:
+
+```
+                 CLIENT
+                   |
+                   v
+              BACKEND API
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+        Users   Products   Orders
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+                DATABASE
+```
+
+But as the application grows, we must consider:
+
+- What happens when 10,000 users access it simultaneously?
+- What happens if the server crashes?
+- What happens if the database becomes slow?
+- How do we prevent users from purchasing unavailable inventory?
+- How do we make frequently accessed data faster?
+
+These are system design problems.
+
+## **1.2 Why is System Design Important?**
+
+Writing code is only one part of software engineering.
+
+A program can work perfectly on your computer but fail when deployed to production.
+
+For example:
+
+| Development environment | Production environment           |
+| ----------------------- | -------------------------------- |
+| 1 user                  | 100,000 users                    |
+| Small database          | Millions of records              |
+| One server              | Multiple servers                 |
+| Few requests            | Thousands of requests per second |
+| Failures are manageable | Failures affect customers        |
+| Data can be recreated   | Data must be protected           |
+
+System design helps us anticipate these challenges before they become expensive problems.
+
+## **1.3 The main objectives**
+
+A good system should consider the following:
+
+| Objective       | Meaning                                   |
+| --------------- | ----------------------------------------- |
+| Scalability     | Handle increasing workloads               |
+| Availability    | Remain accessible when needed             |
+| Reliability     | Perform correctly over time               |
+| Performance     | Respond quickly                           |
+| Maintainability | Be easy to modify                         |
+| Security        | Protect users and data                    |
+| Fault tolerance | Continue operating despite failures       |
+| Consistency     | Maintain correct and expected data        |
+| Cost efficiency | Avoid unnecessary infrastructure expenses |
+
+These objectives sometimes conflict.
+
+For example, increasing availability through replication introduces additional complexity when keeping multiple copies of data synchronized.
+
+The goal is not to maximize everything independently. The goal is to make appropriate engineering trade-offs.
+
+## **1.4 A useful mental model**
+
+Think about system design in three dimensions:
+
+```
+                 SYSTEM DESIGN
+                       |
+         +-------------+-------------+
+         |             |             |
+         v             v             v
+      STRUCTURE       DATA         SCALE
+         |             |             |
+     Components    Database       Traffic
+     Services      Modeling       Performance
+     APIs          Storage        Reliability
+     Networks      Caching        Availability
+```
+
+- Structure: How is the application organized?
+- Data: How is information stored and accessed?
+- Scale: How does the application behave under increasing workloads?
+
+# **2. What Is a Server and Where Does Code Live?**
+
+## **2.1 What is a server?**
+
+A server is a computer or software program that provides services or resources to other computers, called clients.
+
+A server can:
+
+- Receive HTTP requests.
+- Execute application code.
+- Access databases.
+- Process business logic.
+- Return responses.
+- Store or retrieve files.
+
+A server is not necessarily a special physical machine.
+
+It can be:
+
+1. A physical computer in a data center.
+2. A virtual machine hosted by a cloud provider.
+3. A container running on a physical or virtual machine.
+4. A serverless execution environment.
+
+### **Client-server architecture**
+
+The client-server model separates the application into two main responsibilities.
+
+[Understanding Client–Server Architecture | by Sudha Rani Maddala | Mar, 2026 | Medium](https://images.openai.com/static-rsc-4/EzkuO412FIltyAm3M4X_ZIPNTQISmw9CCBiwzzWRibxrD1oAZzp1LhOsSwu4qbNKsQ7OIUh0AsEbFtL7Ysc78G4hyjWVSCN7AkORoaXX2rvCjCtCAfe0s2iG3EhhoiN4YqUVugD5udSCBIxtnuu0w0mvmNSaW7WqhlFrGgTOL-A?purpose=inline)
+
+[sudhamsr.medium.com](https://sudhamsr.medium.com/understanding-client-server-architecture-6b205932f470?utm_source=chatgpt.com)
+
+```
+       CLIENT                         SERVER
+   +-------------+                +-------------+
+   |             |                |             |
+   | Browser     |  HTTP Request  | Backend     |
+   | Mobile App  | -------------> | Application|
+   | Desktop App |                |             |
+   |             | <------------- |             |
+   +-------------+  HTTP Response +------+------+
+                                          |
+                                          v
+                                      DATABASE
+```
+
+**Client responsibilities:**
+
+- Display the user interface.
+- Collect user input.
+- Send requests.
+- Display responses.
+- Manage some local state.
+
+**Server responsibilities:**
+
+- Authenticate users.
+- Authorize operations.
+- Validate input.
+- Execute business logic.
+- Access databases.
+- Return results.
+
+The client should never be trusted to enforce critical security rules by itself.
+
+## **2.2 Where does application code live?**
+
+Consider a Spring Boot application.
+
+You write:
+
+```
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    @GetMapping
+    public List<Product> getProducts() {
+        return productService.findAll();
+    }
+}
+```
+
+This code lives in your source repository.
+
+However, when deployed, it is compiled and packaged into an executable artifact, such as a JAR file.
+
+For example:
+
+```
+prodigo-api/
+|
++-- src/
+|   +-- main/
+|       +-- java/
+|       +-- resources/
+|
++-- pom.xml
+|
++-- target/
+    +-- prodigo-api.jar
+```
+
+The JAR is executed inside a Java Runtime Environment (JRE) on a server.
+
+```
+java -jar prodigo-api.jar
+```
+
+The process runs on a machine that has allocated resources such as:
+
+- CPU.
+- RAM.
+- Disk storage.
+- Network interfaces.
+
+The application listens on a port, for example:
+
+```
+http://localhost:8080
+```
+
+When deployed, that port may be exposed through a domain name, reverse proxy, or load balancer.
+
+## **2.3 Physical server vs. virtual machine vs. container**
+
+These terms are related but not interchangeable.
+
+| Concept              | Explanation                                             |
+| -------------------- | ------------------------------------------------------- |
+| Physical server      | Actual hardware computer                                |
+| Virtual machine (VM) | Virtualized computer with its own operating system      |
+| Container            | Isolated process environment sharing the host OS kernel |
+| Application process  | Running instance of your application                    |
+
+Example:
+
+```
+PHYSICAL SERVER
+       |
+       v
+   HOST OS
+       |
+       v
+   DOCKER ENGINE
+       |
+       +-------------------+
+       |                   |
+       v                   v
+  CONTAINER 1         CONTAINER 2
+  Spring Boot         PostgreSQL
+  Port 8080           Port 5432
+```
+
+Containers make it easier to package and deploy applications consistently.
+
+**Important:** Docker containers are not complete virtual machines. They share the host operating system's kernel.
+
+# **3. Understanding System Failures**
+
+One of the most important ideas in system design is that every component has limitations and can fail.
+
+A system should not assume that servers, databases, networks, or external services will always work.
+
+We will examine three fundamental failures.
+
+## **3.1 Failure #1 — CPU and RAM run out**
+
+### **The problem**
+
+Imagine deploying a backend on one server.
+
+Initially:
+
+```
+             CLIENTS
+                |
+                v
+         +--------------+
+         |   SERVER 1   |
+         |              |
+         | Spring Boot  |
+         | CPU: 20%     |
+         | RAM: 30%     |
+         +--------------+
+```
+
+Everything works.
+
+But then the application becomes popular.
+
+More users mean more concurrent requests.
+
+Each request may consume:
+
+- CPU cycles.
+- Memory.
+- Database connections.
+- Network bandwidth.
+- Thread resources.
+
+Eventually, the server reaches its resource limits.
+
+### **CPU exhaustion**
+
+CPU (Central Processing Unit) executes instructions.
+
+Examples of CPU-intensive operations:
+
+- Complex calculations.
+- Image processing.
+- Encryption.
+- Data transformations.
+- Large computational algorithms.
+
+When CPU utilization approaches 100%, requests may take longer to execute.
+
+### RAM exhaustion
+
+RAM (Random Access Memory) stores data currently needed by running processes.
+
+Examples:
+
+- Objects in Java.
+- HTTP request data.
+- Application caches.
+- Thread stacks.
+- Database connection pools.
+
+When memory is exhausted, the application may experience:
+
+- Garbage collection pressure.
+- Slowdowns.
+- Out-of-memory errors.
+- Process termination.
+
+### Solution: Load balancing
+
+Instead of sending every request to one server, distribute requests across multiple servers.
+
+[System Design Series Part 3: Load Balancing & Caching - Wasil Zafar](https://images.openai.com/static-rsc-4/nd-dqDNzVnsz5O5w1RafzFNGglK_gdQ34mLIeJEEkrHOOKiHYu3awIFreF54UkvJnFic5GpNb_5ruVdfLPQQZgNsdGyHIn9cdFlhyeXSJmnhTK4HXYUQY2gS4m4r4zcvvYwgeDvCfAAN53hN__KQTpgBpbLMQCyTvuhhQLCpQFM?purpose=inline)
+
+[wasilzafar.com](https://www.wasilzafar.com/pages/series/system-design/system-design-load-balancing-caching.html?utm_source=chatgpt.com)
+
+```
+                    CLIENTS
+                       |
+                       v
+                +--------------+
+                | LOAD BALANCER|
+                +------+-------+
+                       |
+            +----------+----------+
+            |          |          |
+            v          v          v
+        +-------+  +-------+  +-------+
+        |Server1|  |Server2|  |Server3|
+        +-------+  +-------+  +-------+
+```
+
+Each server handles only a portion of the incoming traffic.
+
+For example:
+
+- Server 1: 33% of requests.
+- Server 2: 33% of requests.
+- Server 3: 34% of requests.
+
+The actual distribution depends on the algorithm and server conditions.
+
+### **What is a load balancer?**
+
+A load balancer is a component that distributes incoming network requests across multiple backend instances.
+
+Its responsibilities can include:
+
+- Traffic distribution.
+- Health checks.
+- Removing unhealthy servers from rotation.
+- TLS termination.
+- Routing requests.
+- Supporting high availability.
+
+Examples:
+
+- NGINX.
+- HAProxy.
+- HAProxy Enterprise.
+- AWS Application Load Balancer.
+- Google Cloud Load Balancing.
+
+We will explore load balancing in more detail later.
+
+## **3.2 Failure #2 — Database overload**
+
+### **The problem**
+
+Suppose our application has three backend servers.
+
+All three communicate with one PostgreSQL database.
+
+```
+          CLIENTS
+             |
+             v
+       LOAD BALANCER
+             |
+       +-----+-----+
+       |     |     |
+       v     v     v
+      API   API   API
+       |     |     |
+       +-----+-----+
+             |
+             v
+        +----------+
+        | DATABASE |
+        +----------+
+```
+
+The application servers can handle many requests, but the database might not.
+
+Why?
+
+Because every request may trigger database operations.
+
+For example:
+
+```
+SELECT * FROM products;
+```
+
+If thousands of users execute expensive queries simultaneously, the database may become overloaded.
+
+Possible causes:
+
+- Too many concurrent queries.
+- Missing indexes.
+- Expensive joins.
+- Large result sets.
+- Insufficient connection capacity.
+- Disk I/O limitations.
+- Inefficient database schema.
+- Repeated queries for identical data.
+
+### **Solution: Caching**
+
+Caching stores frequently accessed data in a faster storage layer so the application does not need to repeatedly query the database.
+
+[Cache Strategies — Event Looped](https://images.openai.com/static-rsc-4/vGjXlAIt9MZZaXPPaQTZMQsZHbtpos2P9RXlOOqBrZO7FKQ7rYFIEgLNyLWAnR-rPqWkqEZjQ-HC4dZx4qEKZ34vfwZV3V_XKTzUUX9mNZhAC0BuoXrU2l05BQkO5Qeo4BbFsHOchHytIplxUrHAprp-d_H6x1srvNpWIpajJtw?purpose=inline)
+
+[eventlooped.com](https://www.eventlooped.com/backend-system-design/cache-strategies?utm_source=chatgpt.com)
+
+```
+             CLIENT
+                |
+                v
+           BACKEND API
+                |
+                v
+             REDIS
+                |
+          +-----+-----+
+          |           |
+       CACHE HIT   CACHE MISS
+          |           |
+          v           v
+       RETURN     POSTGRESQL
+       DATA           |
+                      v
+                 STORE IN REDIS
+                      |
+                      v
+                  RETURN DATA
+```
+
+Example:
+
+A product catalog is requested frequently.
+
+Instead of querying PostgreSQL every time:
+
+1. The backend checks Redis.
+2. If the product exists in Redis, return it.
+3. Otherwise, query PostgreSQL.
+4. Store the result in Redis.
+5. Return the result.
+
+This is called the **cache-aside pattern**.
+
+Example using Spring Boot and Redis:
+
+```
+@Cacheable(value = "products", key = "#id")
+public Product findById(UUID id) {
+    return productRepository.findById(id)
+        .orElseThrow();
+}
+```
+
+The cache abstraction can retrieve a previously cached result rather than executing the method again.
+
+**Important:** Caching reduces database workload, but it does not automatically solve every database scalability problem.
+
+We must also consider cache expiration, invalidation, stale data, and memory limitations.
+
+## **3.3 Failure #3 — The machine dies**
+
+### **The problem**
+
+Imagine your entire application runs on one physical server.
+
+```
+         CLIENTS
+            |
+            v
+       +----------+
+       | SERVER 1 |
+       |          |
+       | API      |
+       | DATABASE|
+       +----------+
+```
+
+One day, the server experiences hardware failure.
+
+Consequences:
+
+- API becomes unavailable.
+- Database may become inaccessible.
+- Users cannot access the application.
+- Data may be lost if storage is damaged.
+
+This is a single point of failure.
+
+### **What is a single point of failure?**
+
+A Single Point of Failure (SPOF) is a component whose failure can cause the entire system, or a critical part of it, to stop functioning.
+
+Examples:
+
+- One application server.
+- One database server.
+- One network gateway.
+- One load balancer without redundancy.
+- One storage device.
+
+### **Solution 1: Replication**
+
+Replication means maintaining multiple copies of data or running multiple instances of a component.
+
+For databases:
+
+```
+             APPLICATION
+                  |
+                  v
+            PRIMARY DATABASE
+                  |
+             Replication
+                  |
+                  v
+            REPLICA DATABASE
+```
+
+If the primary database fails, a replica may be promoted to become the new primary.
+
+This is called failover.
+
+However, this is not necessarily automatic. It depends on the replication and failover architecture.
+
+### **Solution 2: Backups**
+
+A backup is a separate copy of data that can be used to recover from data loss or corruption.
+
+Examples:
+
+- Daily database backups.
+- Incremental backups.
+- Full backups.
+- Point-in-time recovery.
+- Off-site backups.
+
+**Replication is not a replacement for backups.**
+
+Why?
+
+If someone accidentally deletes important data, the deletion may also be replicated to the replica.
+
+A backup can provide a way to restore the previous state.
+
+### **Replication vs. Backup**
+
+| Replication                       | Backup                                     |
+| --------------------------------- | ------------------------------------------ |
+| Maintains additional copies       | Preserves recoverable copies               |
+| Helps with availability           | Helps with recovery                        |
+| Can support failover              | Supports restoration                       |
+| May replicate accidental deletion | Can recover earlier data                   |
+| Often continuously updated        | Usually taken periodically or continuously |
+
+### **Important recovery concepts**
+
+**RPO — Recovery Point Objective**
+
+The maximum acceptable amount of data loss, measured in time.
+
+Example:
+
+If RPO is 15 minutes, the recovery strategy aims to lose no more than 15 minutes of data.
+
+**RTO — Recovery Time Objective**
+
+The maximum acceptable time required to restore service.
+
+Example:
+
+If RTO is 30 minutes, the service should be restored within 30 minutes.
+
+# **4. High-Level Design vs. Low-Level Design**
+
+System design happens at different levels of abstraction.
+
+## **4.1 High-Level Design (HLD)**
+
+HLD focuses on the overall architecture.
+
+It answers questions such as:
+
+- What components exist?
+- How do components communicate?
+- What databases are required?
+- How is the system deployed?
+- How does traffic flow?
+- How does the architecture scale?
+
+Example:
+
+```
+              WEB APPLICATION
+                     |
+                     v
+                LOAD BALANCER
+                     |
+                     v
+                BACKEND API
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+        AUTH       SALES     INVENTORY
+          |          |          |
+          +----------+----------+
+                     |
+                     v
+                POSTGRESQL
+                     |
+                     v
+                   REDIS
+```
+
+This is an architectural overview.
+
+It does not explain the internal implementation of every class or method.
+
+## **4.2 Low-Level Design (LLD)**
+
+LLD focuses on the internal implementation of individual components.
+
+It answers questions such as:
+
+- What classes are needed?
+- What methods do they expose?
+- What interfaces are required?
+- What are the database relationships?
+- What design patterns should be used?
+- What validation rules exist?
+
+Example:
+
+```
+public interface ProductService {
+
+    Product createProduct(
+        CreateProductRequest request
+    );
+
+    Product findProductById(UUID id);
+
+    void deleteProduct(UUID id);
+}
+```
+
+A possible implementation:
+
+```
+ProductController
+       |
+       v
+ProductService
+       |
+       v
+ProductRepository
+       |
+       v
+PostgreSQL
+```
+
+## **4.3 Comparison**
+
+| HLD                            | LLD                                  |
+| ------------------------------ | ------------------------------------ |
+| Overall architecture           | Internal component design            |
+| System components              | Classes and methods                  |
+| Communication between services | Communication between objects        |
+| Infrastructure decisions       | Implementation decisions             |
+| Scalability strategy           | Algorithms and data structures       |
+| Architecture diagrams          | Class diagrams and sequence diagrams |
+
+### **When should you use each?**
+
+Use HLD when:
+
+- Planning a new application.
+- Designing a distributed system.
+- Evaluating infrastructure.
+- Preparing for a system design interview.
+
+Use LLD when:
+
+- Implementing a module.
+- Designing classes and interfaces.
+- Defining business logic.
+- Applying SOLID principles and design patterns.
+
+**Remember:** HLD and LLD are complementary. You generally need both to build a successful system.
+
+# **5. Functional vs. Non-Functional Requirements**
+
+Before designing an application, we need to understand what the application must do and how well it must do it.
+
+These requirements guide every architectural decision.
+
+## **5.1 Functional Requirements (FR)**
+
+Functional requirements describe **what a system must do**.
+
+They define the features, operations, and behaviors expected from the application.
+
+Example: E-commerce application.
+
+| ID    | Functional requirement               |
+| ----- | ------------------------------------ |
+| FR-01 | Users can register and log in        |
+| FR-02 | Users can browse products            |
+| FR-03 | Users can search for products        |
+| FR-04 | Users can add products to their cart |
+| FR-05 | Users can place orders               |
+| FR-06 | Users can make payments              |
+| FR-07 | Administrators can manage inventory  |
+
+Functional requirements describe the application's behavior.
+
+Example:
+
+```
+User requests product details
+           |
+           v
+Application receives request
+           |
+           v
+Application retrieves product
+           |
+           v
+Application returns product details
+```
+
+## **5.2 Non-Functional Requirements (NFR)**
+
+Non-functional requirements describe **how well the system must operate**.
+
+They define the quality attributes and operational constraints of the application.
+
+Examples:
+
+| Requirement     | Description                                    |
+| --------------- | ---------------------------------------------- |
+| Performance     | API responds within 200 ms for 95% of requests |
+| Availability    | Service maintains 99.9% availability           |
+| Scalability     | System supports increasing traffic             |
+| Security        | Sensitive data is protected                    |
+| Reliability     | Operations execute correctly                   |
+| Maintainability | Developers can modify the system easily        |
+| Durability      | Committed data is not lost                     |
+| Fault tolerance | System handles component failures              |
+
+NFRs should be measurable whenever possible.
+
+For example, saying:
+
+> The application should be fast.
+
+Is not sufficiently precise.
+
+A better requirement:
+
+> 95% of product retrieval requests should complete within 200 ms under the expected production workload.
+
+## **5.3 Understanding Availability**
+
+Availability measures the percentage of time a system is operational and accessible.
+
+Formula:
+
+```
+Availability = (Uptime / Total Time) x 100
+```
+
+For example, a system with 99.9% availability has approximately 0.1% downtime.
+
+**Availability targets and approximate annual downtime**
+
+| Availability | Annual downtime              |
+| ------------ | ---------------------------- |
+| 99%          | 3 days, 15 hours, 36 minutes |
+| 99.9%        | 8 hours, 45 minutes          |
+| 99.99%       | 52 minutes, 34 seconds       |
+| 99.999%      | 5 minutes, 15 seconds        |
+
+Higher availability generally requires additional infrastructure, redundancy, monitoring, and operational complexity.
+
+## **5.4 Understanding Latency and Throughput**
+
+These two concepts are essential when discussing performance.
+
+**Latency**
+
+Latency is the time required to complete an operation.
+
+Example:
+
+```
+Client sends request
+       |
+       v
+Server processes request
+       |
+       v
+Client receives response
+
+Total latency = 120 ms
+```
+
+**Throughput**
+
+Throughput measures how much work a system completes within a given period.
+
+Example:
+
+- 100 requests per second.
+- 5,000 transactions per minute.
+- 1 million events per hour.
+
+| Concept    | Meaning                     | Example               |
+| ---------- | --------------------------- | --------------------- |
+| Latency    | Time per operation          | 120 ms                |
+| Throughput | Operations per unit of time | 1,000 requests/second |
+
+A system can have high throughput but high latency, or low latency but limited throughput.
+
+### **Percentiles: p50, p95 and p99**
+
+Average latency does not tell the whole story.
+
+Suppose 100 requests have these latency characteristics:
+
+- p50 = 80 ms.
+- p95 = 250 ms.
+- p99 = 900 ms.
+
+This means:
+
+- 50% of requests complete within 80 ms.
+- 95% complete within 250 ms.
+- 99% complete within 900 ms.
+
+p95 and p99 are especially useful for understanding the slower experiences users encounter.
+
+## **5.5 Functional vs. Non-Functional: Complete Example**
+
+Imagine designing Prodigo, an ERP platform.
+
+Functional requirements:
+
+- Create organizations.
+- Register employees.
+- Assign roles and permissions.
+- Create products.
+- Manage stock.
+- Generate invoices.
+- Process payments.
+
+Non-functional requirements:
+
+- Organization data must remain isolated.
+- Only authorized employees can perform operations.
+- Financial transactions must preserve data integrity.
+- APIs must respond within defined latency targets.
+- The application must recover from infrastructure failures.
+- The system must support multiple organizations.
+
+Notice that the non-functional requirements influence the architecture.
+
+For example, tenant isolation affects database modeling, authentication, authorization, and query execution.
+
+# **6. Five Questions Before You Design Anything**
+
+One of the biggest mistakes beginners make is immediately choosing technologies.
+
+For example:
+
+- Should I use PostgreSQL?
+- Should I use MongoDB?
+- Should I use Redis?
+- Should I use microservices?
+- Should I use Kafka?
+
+These questions are premature if we do not understand the actual problem.
+
+A better approach is to clarify the requirements first.
+
+## **Question 1: Who are the users?**
+
+Identify the actors interacting with the system.
+
+Examples:
+
+- Customers.
+- Administrators.
+- Employees.
+- Vendors.
+- External applications.
+- Other backend services.
+
+Why does this matter?
+
+Different users may have different permissions, workflows, and usage patterns.
+
+Example:
+
+An ERP application may have:
+
+```
+Organization
+    |
+    +-- Administrator
+    |
+    +-- Manager
+    |
+    +-- Employee
+    |
+    +-- Accountant
+```
+
+Each user has different responsibilities.
+
+## **Question 2: How many users do we expect?**
+
+Estimate the expected workload.
+
+Consider:
+
+- Total registered users.
+- Daily active users (DAU).
+- Monthly active users (MAU).
+- Concurrent users.
+- Peak traffic.
+- Requests per second (RPS).
+
+Example:
+
+```
+Registered users:       100,000
+Daily active users:      20,000
+Concurrent users:         2,000
+Peak requests/second:     1,500
+```
+
+These numbers help determine the infrastructure requirements.
+
+Do not confuse registered users with concurrent users.
+
+A platform with 100,000 registered users does not necessarily have 100,000 users making requests simultaneously.
+
+## **Question 3: What are the main features?**
+
+Identify the core functionality.
+
+Example: URL shortening service.
+
+Functional requirements:
+
+1. Users submit a long URL.
+2. The system generates a short URL.
+3. Users access the short URL.
+4. The system redirects users to the original URL.
+5. Users can optionally view analytics.
+
+This helps identify the major components.
+
+```
+             URL SHORTENER
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+       URL API  Redirect  Analytics
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+                DATABASE
+```
+
+## **Question 4: What are the performance expectations?**
+
+Ask:
+
+- How quickly should the application respond?
+- How many requests should it handle?
+- Are there peak traffic periods?
+- Are there operations that take longer?
+- Is real-time processing necessary?
+
+Example:
+
+A social media application may receive millions of requests to view posts but comparatively fewer requests to create posts.
+
+That difference influences caching and database design.
+
+## **Question 5: What are the constraints and priorities?**
+
+Identify the limitations.
+
+Examples:
+
+- Infrastructure budget.
+- Development team size.
+- Technology restrictions.
+- Security requirements.
+- Regulatory requirements.
+- Data retention requirements.
+- Deployment environment.
+
+For a startup, a modular monolith may be more appropriate than a complex microservices architecture.
+
+For a financial system, correctness and data integrity may be more important than achieving the lowest possible latency.
+
+## **6.1 A practical requirements template**
+
+Whenever you start designing a system, document the following:
+
+```
+# System Design: [Application Name]
+
+## 1. Problem Statement
+What problem does the application solve?
+
+## 2. Users
+Who will use the application?
+
+## 3. Functional Requirements
+- FR-01:
+- FR-02:
+- FR-03:
+
+## 4. Non-Functional Requirements
+- Availability:
+- Performance:
+- Scalability:
+- Security:
+- Reliability:
+
+## 5. Workload Estimation
+- Registered users:
+- Daily active users:
+- Concurrent users:
+- Requests per second:
+- Read/write ratio:
+
+## 6. Constraints
+- Budget:
+- Technology:
+- Infrastructure:
+- Team size:
+
+## 7. Assumptions
+What assumptions are we making?
+```
+
+# **7. Monolith vs. Microservices**
+
+One of the most important architectural decisions is how to organize an application's backend.
+
+There are two commonly discussed approaches:
+
+1. Monolithic architecture.
+2. Microservices architecture.
+
+## **7.1 What is a monolith?**
+
+A monolith is an application deployed as one primary application unit.
+
+Its functionality is contained within the same deployable application.
+
+Example:
+
+```
+             CLIENT
+                |
+                v
+         SPRING BOOT API
+                |
+     +----------+----------+
+     |          |          |
+     v          v          v
+   AUTH       SALES     INVENTORY
+     |          |          |
+     +----------+----------+
+                |
+                v
+            POSTGRESQL
+```
+
+All modules run inside the same application process.
+
+For example, a single Spring Boot application might contain:
+
+```
+prodigo-api/
+|
++-- auth/
+|
++-- tenant/
+|
++-- inventory/
+|
++-- sales/
+|
++-- invoicing/
+|
++-- payments/
+|
++-- common/
+|
++-- application/
+```
+
+The modules are logically separated but deployed together.
+
+### **Advantages of a monolith**
+
+- Easier initial development.
+- Simpler deployment.
+- Easier debugging.
+- Lower infrastructure complexity.
+- Straightforward communication between modules.
+- Easier database transactions.
+- Less network communication.
+
+### **Disadvantages**
+
+- The application may become difficult to maintain if poorly structured.
+- Modules may become tightly coupled.
+- Scaling individual features independently is difficult.
+- Deploying one small change may require redeploying the whole application.
+- A failure in the application process may affect all modules.
+
+Important: A monolith is not automatically poorly designed.
+
+A well-structured monolith can remain maintainable and scalable for a long time.
+
+## **7.2 What are microservices?**
+
+Microservices architecture divides an application into independently deployable services.
+
+Each service owns a specific business capability.
+
+Example:
+
+[System Design Series Part 5: Microservices Architecture - Wasil Zafar](https://images.openai.com/static-rsc-4/1GqbJ6oxfuJ8TOlmTeY3h3xiZlqgdc5tDzZ3ILq1V1POV-Tsgt8atc8pRe9w2Lniglf5k01a5IV8D8QQ2fu3Ygkfx7P0tWm430d2i1syttx_P9WFR8MoUhL1goKIWHnntzXfpginSg18aumVJD1c5YMfJD56l__BYpG65MdV0L0?purpose=inline)
+
+[wasilzafar.com](https://www.wasilzafar.com/pages/series/system-design/system-design-microservices-architecture.html?utm_source=chatgpt.com)
+
+```
+                   CLIENT
+                      |
+                      v
+                 API GATEWAY
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+       AUTH         ORDER      PRODUCT
+       SERVICE      SERVICE    SERVICE
+          |           |           |
+          v           v           v
+       AUTH DB      ORDER DB    PRODUCT DB
+
+                      |
+                      v
+                PAYMENT SERVICE
+                      |
+                      v
+                  PAYMENT DB
+```
+
+Each service:
+
+- Has its own responsibility.
+- Can be deployed independently.
+- Can be scaled independently.
+- Communicates through network protocols.
+- May own its own database.
+
+Services commonly communicate using:
+
+- HTTP/REST.
+- gRPC.
+- Message brokers.
+- Event-driven messaging.
+
+### **Advantages**
+
+- Independent deployment.
+- Independent scaling.
+- Clearer ownership boundaries.
+- Different services can use different technologies.
+- Better isolation of some failures.
+- Teams can work independently.
+
+### **Disadvantages**
+
+- More operational complexity.
+- Network failures become part of normal application behavior.
+- Distributed transactions become difficult.
+- Monitoring and debugging become more complicated.
+- Data consistency requires additional consideration.
+- Infrastructure costs may increase.
+
+## **7.3 When should you split a monolith?**
+
+Do not split a monolith just because the application has many modules.
+
+Consider splitting when:
+
+1. A module needs independent scaling.
+2. A module has substantially different resource requirements.
+3. Teams need independent deployment.
+4. A business capability has a clear boundary.
+5. The existing architecture creates genuine operational bottlenecks.
+6. The benefits justify the added distributed-system complexity.
+
+Example:
+
+An e-commerce application might initially be a monolith.
+
+Later, its image processing workload becomes extremely CPU-intensive.
+
+You could extract image processing into a separate service without necessarily extracting every other module.
+
+## **7.4 Modular monolith**
+
+A modular monolith combines the simplicity of monolithic deployment with clear internal boundaries.
+
+```
+              PRODIGO API
+                   |
+     +-------------+-------------+
+     |             |             |
+     v             v             v
+   AUTH          SALES        INVENTORY
+     |             |             |
+     +-------------+-------------+
+                   |
+                   v
+               DATABASE
+```
+
+Each module should have:
+
+- Its own domain logic.
+- Clearly defined interfaces.
+- Controlled access to other modules.
+- Well-defined responsibilities.
+
+The goal is to avoid uncontrolled dependencies.
+
+### **Important distinction**
+
+| Architecture     | Deployment                    | Internal structure                |
+| ---------------- | ----------------------------- | --------------------------------- |
+| Monolith         | One application unit          | Can be poorly or well modularized |
+| Modular monolith | One application unit          | Explicit module boundaries        |
+| Microservices    | Multiple independent services | Distributed business capabilities |
+
+**Engineering principle:** Start with the simplest architecture that satisfies the actual requirements. Introduce complexity when a measurable need justifies it.
+
+# **8. Vertical vs. Horizontal Scaling**
+
+Scaling means increasing a system's capacity to handle additional workload.
+
+There are two fundamental approaches.
+
+## **8.1 Vertical scaling (Scaling Up)**
+
+Vertical scaling means increasing the resources of an existing machine.
+
+For example:
+
+```
+BEFORE
++----------------------+
+| SERVER               |
+|                      |
+| 2 CPU CORES          |
+| 4 GB RAM             |
++----------------------+
+
+          |
+          | Upgrade
+          v
+
+AFTER
++----------------------+
+| SERVER               |
+|                      |
+| 16 CPU CORES         |
+| 64 GB RAM            |
++----------------------+
+```
+
+You increase:
+
+- CPU cores.
+- RAM.
+- Storage capacity.
+- Network capacity.
+
+### **Advantages**
+
+- Simple to implement.
+- No need to distribute requests across multiple application instances.
+- Often easier to manage.
+- Can improve performance quickly.
+
+### **Disadvantages**
+
+- Hardware has physical and provider-imposed limits.
+- More powerful machines can become expensive.
+- The machine remains a potential single point of failure.
+- Scaling may require downtime depending on the environment.
+
+## **8.2 Horizontal scaling (Scaling Out)**
+
+Horizontal scaling means adding more machines or application instances.
+
+```
+                  CLIENTS
+                     |
+                     v
+               LOAD BALANCER
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+       SERVER 1  SERVER 2  SERVER 3
+```
+
+Instead of upgrading one server, we add more servers.
+
+### **Advantages**
+
+- Can support larger workloads.
+- Can improve availability.
+- Supports independent scaling.
+- Can distribute failures.
+- Often fits cloud infrastructure well.
+
+### **Disadvantages**
+
+- More infrastructure complexity.
+- Requires traffic distribution.
+- Requires careful state management.
+- Shared databases can become bottlenecks.
+- Distributed systems introduce network failures and consistency challenges.
+
+## **8.3 Comparison**
+
+| Vertical scaling               | Horizontal scaling            |
+| ------------------------------ | ----------------------------- |
+| Add resources to one machine   | Add more machines             |
+| Scaling up                     | Scaling out                   |
+| Simpler initially              | More complex                  |
+| Limited by machine capacity    | Can grow across machines      |
+| Machine remains a failure risk | Can improve redundancy        |
+| Example: 4 GB → 32 GB RAM      | Example: 1 server → 5 servers |
+
+## **8.4 Can we combine both?**
+
+Yes.
+
+A system may use horizontal scaling to add instances and vertical scaling to increase the capacity of each instance.
+
+For example:
+
+```
+                 LOAD BALANCER
+                       |
+           +-----------+-----------+
+           |           |           |
+           v           v           v
+        SERVER 1    SERVER 2    SERVER 3
+        8 CPU       8 CPU       8 CPU
+        16 GB RAM   16 GB RAM   16 GB RAM
+```
+
+## **8.5 Amdahl's Law: An important scaling concept**
+
+Adding more CPU cores does not necessarily make an application proportionally faster.
+
+Amdahl's Law explains the theoretical speedup of a task when part of its execution can be parallelized.
+
+```
+Speedup = 1 / ((1 - P) + (P / N))
+```
+
+Where:
+
+- `P` = parallelizable portion of the workload.
+- `N` = number of processing units.
+
+If 80% of a task can be parallelized and we use 4 processing units:
+
+```
+Speedup = 1 / (0.2 + (0.8 / 4))
+
+Speedup = 1 / 0.4 = 2.5
+```
+
+Even with four processing units, the theoretical speedup is only 2.5 times.
+
+The remaining sequential work limits performance.
+
+# **9. How an HTTP Request Actually Travels**
+
+Understanding the request lifecycle is essential for backend development and system design.
+
+When a user accesses an application, many operations happen before the backend controller receives the request.
+
+## **9.1 Complete request lifecycle**
+
+Imagine a user visits:
+
+```
+https://api.prodigo.com/api/v1/products
+```
+
+The request follows approximately this path:
+
+[What happens when you type https://www.google.com in your browser and press Enter | by Katongole Roy | Medium](https://images.openai.com/static-rsc-4/ndLtJpBD0JqzBLpzwzPmMU2KVdpoqJllnpZXxr_Y4btIEoxBlJEtDb6RoxA2i_a0wDvFE0FYf4HqVbvoz5qpQogc7feJMHlS5TeaKkup1-MFJl23QuZxw_0yzr1IbkJyryfP4lP2x-cBrFohxrvUJ9FGfhJQwSVycj0ZLvki2zo?purpose=inline)
+
+[medium.com](https://medium.com/%40katongole.roy100/what-happens-when-you-type-https-www-google-com-in-your-browser-and-press-enter-c91d7dbcd2f0?utm_source=chatgpt.com)
+
+```
+USER
+ |
+ v
+BROWSER
+ |
+ v
+DNS RESOLUTION
+ |
+ v
+IP ADDRESS
+ |
+ v
+TCP CONNECTION
+ |
+ v
+TLS HANDSHAKE
+ |
+ v
+HTTP REQUEST
+ |
+ v
+LOAD BALANCER
+ |
+ v
+REVERSE PROXY (if present)
+ |
+ v
+BACKEND APPLICATION
+ |
+ v
+AUTHENTICATION
+ |
+ v
+AUTHORIZATION
+ |
+ v
+CONTROLLER
+ |
+ v
+SERVICE / BUSINESS LOGIC
+ |
+ v
+REPOSITORY
+ |
+ v
+DATABASE
+ |
+ v
+RESPONSE
+ |
+ v
+CLIENT
+```
+
+Let's understand each stage.
+
+## **9.2 DNS resolution**
+
+DNS stands for Domain Name System.
+
+Its responsibility is to translate domain names into IP addresses.
+
+Example:
+
+```
+api.prodigo.com
+       |
+       v
+DNS RESOLUTION
+       |
+       v
+203.0.113.10
+```
+
+Computers communicate over networks using IP addresses, not domain names.
+
+DNS allows humans to use readable names.
+
+DNS records include:
+
+| Record | Purpose                                         |
+| ------ | ----------------------------------------------- |
+| A      | Maps a domain to an IPv4 address                |
+| AAAA   | Maps a domain to an IPv6 address                |
+| CNAME  | Points one domain name to another               |
+| MX     | Defines mail servers                            |
+| TXT    | Stores text information, often for verification |
+
+DNS responses may be cached by browsers, operating systems, and DNS resolvers.
+
+## **9.3 TCP connection**
+
+TCP stands for Transmission Control Protocol.
+
+It establishes a reliable connection between two endpoints.
+
+TCP provides:
+
+- Ordered delivery.
+- Error detection.
+- Retransmission of lost data.
+- Flow control.
+- Congestion control.
+
+TCP connection establishment commonly uses a three-way handshake.
+
+```
+CLIENT                    SERVER
+  |                          |
+  |-------- SYN ------------>|
+  |                          |
+  |<------ SYN-ACK -----------|
+  |                          |
+  |-------- ACK ------------>|
+  |                          |
+  |    CONNECTION READY      |
+```
+
+The three messages are:
+
+1. SYN: Client requests a connection.
+2. SYN-ACK: Server acknowledges and responds.
+3. ACK: Client acknowledges the response.
+
+TCP is connection-oriented.
+
+## **9.4 TLS handshake**
+
+TLS stands for Transport Layer Security.
+
+TLS provides:
+
+- Encryption.
+- Authentication of the server.
+- Integrity protection.
+
+HTTPS is HTTP protected by TLS.
+
+During the TLS handshake, the client and server negotiate security parameters and establish encryption keys.
+
+This prevents attackers from easily reading or modifying traffic in transit.
+
+## **9.5 HTTP request**
+
+After the connection is established, the client sends an HTTP request.
+
+Example:
+
+```
+GET /api/v1/products HTTP/1.1
+Host: api.prodigo.com
+Authorization: Bearer <access-token>
+Accept: application/json
+```
+
+The server processes the request and returns a response.
+
+Example:
+
+```
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "data": [
+    {
+      "id": "123",
+      "name": "Laptop",
+      "price": 1200
+    }
+  ]
+}
+```
+
+## **9.6 Backend processing**
+
+In a Spring Boot application:
+
+```
+HTTP REQUEST
+     |
+     v
+Servlet Container
+     |
+     v
+Security Filters
+     |
+     v
+DispatcherServlet
+     |
+     v
+Controller
+     |
+     v
+Service
+     |
+     v
+Repository
+     |
+     v
+PostgreSQL
+```
+
+Each layer has a specific responsibility.
+
+| Layer      | Responsibility                     |
+| ---------- | ---------------------------------- |
+| Filters    | Cross-cutting request processing   |
+| Security   | Authentication and authorization   |
+| Controller | HTTP request and response handling |
+| Service    | Business logic                     |
+| Repository | Data access                        |
+| Database   | Persistent storage                 |
+
+## **9.7 HTTP methods**
+
+Common HTTP methods:
+
+| Method | Purpose                     | Example              |
+| ------ | --------------------------- | -------------------- |
+| GET    | Retrieve data               | Get products         |
+| POST   | Create or submit data       | Create an order      |
+| PUT    | Replace a resource          | Replace product      |
+| PATCH  | Partially update a resource | Change product price |
+| DELETE | Delete a resource           | Delete product       |
+
+## **9.8 HTTP status codes**
+
+| Code | Meaning               |
+| ---- | --------------------- |
+| 200  | OK                    |
+| 201  | Created               |
+| 204  | No Content            |
+| 400  | Bad Request           |
+| 401  | Unauthorized          |
+| 403  | Forbidden             |
+| 404  | Not Found             |
+| 409  | Conflict              |
+| 422  | Unprocessable Content |
+| 429  | Too Many Requests     |
+| 500  | Internal Server Error |
+| 502  | Bad Gateway           |
+| 503  | Service Unavailable   |
+| 504  | Gateway Timeout       |
+
+Important distinction:
+
+- 401: The request lacks valid authentication credentials.
+- 403: The server understands the request but refuses authorization.
+
+# **10. Load Balancer: Health Checks and Distribution**
+
+A load balancer distributes incoming traffic across multiple backend instances.
+
+It is particularly important when an application uses horizontal scaling.
+
+## **10.1 Why do we need health checks?**
+
+Imagine we have three backend instances.
+
+```
+             LOAD BALANCER
+                    |
+          +---------+---------+
+          |         |         |
+          v         v         v
+       SERVER 1  SERVER 2  SERVER 3
+       HEALTHY   FAILED    HEALTHY
+```
+
+If the load balancer continues sending traffic to Server 2, users will receive errors.
+
+A health check allows the load balancer to determine whether an instance is capable of handling traffic.
+
+## **10.2 Types of health checks**
+
+**Liveness check**
+
+Determines whether the application process is alive and should continue running.
+
+If the application is deadlocked or irrecoverably unhealthy, the orchestrator may restart it.
+
+**Readiness check**
+
+Determines whether the application is ready to receive traffic.
+
+For example, an application might be running but still initializing its dependencies.
+
+**Startup check**
+
+Helps determine whether a slow-starting application has completed initialization.
+
+These checks are especially relevant in Kubernetes.
+
+### **Spring Boot example**
+
+With Spring Boot Actuator:
+
+```
+GET /actuator/health
+```
+
+A possible response:
+
+```
+{
+  "status": "UP"
+}
+```
+
+In production, readiness and liveness endpoints should be configured appropriately.
+
+A database outage, for example, does not always mean the application process itself needs to restart.
+
+## **10.3 Load balancing algorithms**
+
+Different algorithms determine how traffic is distributed.
+
+### **1. Round Robin**
+
+Requests are distributed sequentially.
+
+```
+Request 1 -> Server 1
+Request 2 -> Server 2
+Request 3 -> Server 3
+Request 4 -> Server 1
+Request 5 -> Server 2
+```
+
+Useful when servers have similar capacity and requests have relatively similar costs.
+
+### **2. Weighted Round Robin**
+
+Servers receive traffic according to assigned weights.
+
+Example:
+
+```
+Server 1: Weight 5
+Server 2: Weight 3
+Server 3: Weight 2
+```
+
+Server 1 receives a larger share of requests.
+
+Useful when machines have different capacities.
+
+### **3. Least Connections**
+
+Requests are sent to the server with the fewest active connections.
+
+Useful when requests have different durations.
+
+### **4. IP Hash**
+
+The client's IP address determines the backend server.
+
+This can provide session affinity, although IP-based routing has limitations due to NAT, proxies, and changing client addresses.
+
+### **5. Least Response Time**
+
+Traffic is directed toward servers according to their observed response time and connection load.
+
+The exact implementation depends on the load balancer.
+
+## **10.4 Session persistence (Sticky Sessions)**
+
+Sometimes a load balancer sends the same client to the same server.
+
+This is called session persistence or sticky sessions.
+
+Example:
+
+```
+USER A -> SERVER 1
+USER A -> SERVER 1
+USER A -> SERVER 1
+```
+
+This can help applications that store session information locally.
+
+However, it creates limitations:
+
+- Uneven traffic distribution.
+- Reduced flexibility.
+- Session loss if the server fails.
+- More difficult scaling.
+
+A distributed session store or stateless authentication approach may be preferable.
+
+# **11. Stateless vs. Stateful**
+
+This is a fundamental concept when building horizontally scalable applications.
+
+## **11.1 What is a stateful application?**
+
+A stateful application stores information about a client's interaction in the application instance itself or in a session tied to it.
+
+Example:
+
+```
+USER A
+  |
+  v
+SERVER 1
+  |
+  v
+SESSION STORED IN SERVER 1
+```
+
+The application remembers information about the user's previous interactions.
+
+If the next request goes to Server 2, Server 2 may not know anything about that session.
+
+```
+REQUEST 1 -> SERVER 1
+REQUEST 2 -> SERVER 2
+
+SERVER 2 DOES NOT KNOW THE SESSION
+```
+
+This creates a problem when scaling.
+
+## **11.2 What is a stateless application?**
+
+A stateless application does not depend on information stored locally between requests to process the next request.
+
+Each request contains the information necessary to authenticate and process it, or retrieves the required state from an external system.
+
+Example:
+
+```
+USER
+ |
+ v
+LOAD BALANCER
+ |
+ +------------+------------+
+ |            |            |
+ v            v            v
+SERVER 1    SERVER 2    SERVER 3
+ |            |            |
+ +------------+------------+
+              |
+              v
+       SHARED DATA STORE
+```
+
+Any healthy server can handle the request.
+
+### **Example: JWT authentication**
+
+A client sends an access token with each request.
+
+```
+GET /api/v1/products HTTP/1.1
+Authorization: Bearer <JWT>
+```
+
+The server validates the token and extracts the required claims.
+
+The server does not need to remember the previous HTTP request.
+
+However, this does not mean the entire application is stateless.
+
+The application may still use databases, caches, refresh-token storage, and other external state stores.
+
+## **11.3 Stateful vs. Stateless comparison**
+
+| Stateful                               | Stateless                                          |
+| -------------------------------------- | -------------------------------------------------- |
+| Depends on stored session state        | Does not depend on local session state             |
+| Requests may need the same instance    | Requests can reach any instance                    |
+| Scaling requires session management    | Easier horizontal scaling                          |
+| Server failure may lose local sessions | Shared external state can survive instance failure |
+| Example: Local in-memory sessions      | Example: JWT-based API                             |
+
+## **11.4 Does stateless mean no database?**
+
+No.
+
+This is a common misunderstanding.
+
+A stateless API can still access PostgreSQL, Redis, and other persistent storage systems.
+
+Statelessness refers to the server's dependence on client-specific state between requests, not the absence of data storage.
+
+## **11.5 Important security consideration**
+
+JWTs are usually signed, not automatically encrypted.
+
+Their claims can often be decoded by anyone who has the token.
+
+Never put passwords, secrets, or sensitive private information inside ordinary JWT claims.
+
+# **12. Data Modeling: Identifying Access Patterns**
+
+Database design should not begin by randomly creating tables.
+
+It should begin by understanding how the application uses data.
+
+This is called access-pattern-driven data modeling.
+
+## **12.1 What is an access pattern?**
+
+An access pattern describes how an application reads, creates, updates, or deletes data.
+
+Examples:
+
+- Get a product by ID.
+- Find all products belonging to an organization.
+- Retrieve an order and its items.
+- Find all invoices for a customer.
+- List the most recent transactions.
+- Search products by name.
+
+These operations determine how data should be structured and indexed.
+
+## **12.2 Example: E-commerce application**
+
+Suppose our application needs to manage:
+
+- Users.
+- Products.
+- Orders.
+- Order items.
+
+We first identify the entities.
+
+```
+USER
+ |
+ +---- creates ----> ORDER
+                         |
+                         |
+                         v
+                     ORDER ITEM
+                         |
+                         v
+                       PRODUCT
+```
+
+## **12.3 Relational data model**
+
+A possible relational schema:
+
+```
+CREATE TABLE users (
+    id UUID PRIMARY KEY,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL
+);
+
+CREATE TABLE products (
+    id UUID PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    price DECIMAL(12, 2) NOT NULL
+);
+
+CREATE TABLE orders (
+    id UUID PRIMARY KEY,
+    user_id UUID NOT NULL REFERENCES users(id),
+    total DECIMAL(12, 2) NOT NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE TABLE order_items (
+    id UUID PRIMARY KEY,
+    order_id UUID NOT NULL REFERENCES orders(id),
+    product_id UUID NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL,
+    unit_price DECIMAL(12, 2) NOT NULL
+);
+```
+
+## **12.4 Why identify access patterns first?**
+
+Imagine the most common operation is:
+
+> Retrieve all orders belonging to a particular user, ordered by creation date.
+
+The SQL query might be:
+
+```
+SELECT *
+FROM orders
+WHERE user_id = :userId
+ORDER BY created_at DESC;
+```
+
+We should consider an index on:
+
+```
+CREATE INDEX idx_orders_user_created
+ON orders(user_id, created_at DESC);
+```
+
+The data model and index are influenced by the application's access pattern.
+
+## **12.5 Read-heavy vs. Write-heavy workloads**
+
+Applications have different data access characteristics.
+
+**Read-heavy application**
+
+Most operations retrieve data.
+
+Examples:
+
+- News websites.
+- Product catalogs.
+- Documentation platforms.
+- Social media feeds.
+
+Possible optimizations:
+
+- Caching.
+- Read replicas.
+- Appropriate indexes.
+- Materialized views.
+- CDN for static content.
+
+**Write-heavy application**
+
+Most operations create or update data.
+
+Examples:
+
+- Financial transaction systems.
+- Event ingestion platforms.
+- Logging systems.
+- High-volume telemetry applications.
+
+Possible optimizations:
+
+- Efficient write paths.
+- Batch operations.
+- Partitioning.
+- Asynchronous processing where appropriate.
+- Careful transaction design.
+
+## **12.6 Estimate read/write ratio**
+
+Example:
+
+```
+Total requests: 10,000 per second
+
+Reads: 8,000 per second
+Writes: 2,000 per second
+
+Read ratio: 80%
+Write ratio: 20%
+```
+
+The system is read-heavy.
+
+This information helps determine whether caching and read replicas might be beneficial.
+
+**Important:** Reads and writes should be counted at the appropriate workload level. One HTTP request can produce multiple database queries.
+
+# **13. SQL vs. NoSQL**
+
+A database stores and manages application data.
+
+There are different database models, each with different characteristics.
+
+The two broad categories discussed here are relational (SQL) and non-relational (NoSQL) databases.
+
+## **13.1 SQL databases**
+
+SQL stands for Structured Query Language.
+
+Relational databases organize data into tables with rows and columns.
+
+Examples:
+
+- PostgreSQL.
+- MySQL.
+- Microsoft SQL Server.
+- Oracle Database.
+
+Example:
+
+**users**
+
+| id  | name  | email              |
+| --- | ----- | ------------------ |
+| 1   | Alice | alice\@example.com |
+| 2   | Bob   | bob\@example.com   |
+
+**orders**
+
+| id  | user_id | total  |
+| --- | ------- | ------ |
+| 101 | 1       | 150.00 |
+| 102 | 2       | 250.00 |
+| 103 | 1       | 75.00  |
+
+The `user_id` column connects orders to users.
+
+This relationship is enforced using a foreign key.
+
+### **Important characteristics**
+
+- Structured schemas.
+- Relationships.
+- Primary keys.
+- Foreign keys.
+- Transactions.
+- Constraints.
+- SQL queries.
+- ACID transaction properties.
+
+## **13.2 ACID properties**
+
+ACID describes important properties of database transactions.
+
+### **Atomicity**
+
+A transaction either completes entirely or does not take effect.
+
+Example:
+
+Transferring money between two accounts requires:
+
+1. Deducting money from Account A.
+2. Adding money to Account B.
+
+Both operations should succeed together.
+
+### **Consistency**
+
+A transaction should preserve defined database rules and constraints.
+
+Example:
+
+An account balance must not violate the application's required business constraints.
+
+### **Isolation**
+
+Concurrent transactions should not interfere in ways that violate the selected isolation guarantees.
+
+### **Durability**
+
+Once a transaction is committed, its changes should survive failures according to the database's durability guarantees.
+
+## **13.3 NoSQL databases**
+
+NoSQL databases use data models other than the traditional relational table model.
+
+Common categories:
+
+| Type        | Description                    | Example   |
+| ----------- | ------------------------------ | --------- |
+| Document    | Stores document-shaped data    | MongoDB   |
+| Key-value   | Stores key/value pairs         | Redis     |
+| Wide-column | Stores data in column families | Cassandra |
+| Graph       | Stores nodes and relationships | Neo4j     |
+
+### **Document database example**
+
+MongoDB document:
+
+```
+{
+  "_id": "order-101",
+  "customer": {
+    "name": "Alice",
+    "email": "alice@example.com"
+  },
+  "items": [
+    {
+      "product": "Laptop",
+      "quantity": 1,
+      "price": 1200
+    },
+    {
+      "product": "Mouse",
+      "quantity": 2,
+      "price": 25
+    }
+  ],
+  "status": "PAID"
+}
+```
+
+Instead of splitting everything into related tables, the application can store related information together in a document.
+
+This can be useful when the application frequently retrieves the entire document.
+
+## **13.4 SQL vs. NoSQL comparison**
+
+| Feature         | SQL                                | NoSQL                                           |
+| --------------- | ---------------------------------- | ----------------------------------------------- |
+| Data model      | Relational tables                  | Multiple models                                 |
+| Schema          | Usually predefined                 | Often flexible                                  |
+| Relationships   | Native relational support          | Depends on database model                       |
+| Joins           | Commonly supported                 | Varies                                          |
+| Transactions    | Strong support                     | Varies by database                              |
+| Scaling         | Vertical and horizontal approaches | Often designed with distributed scaling in mind |
+| Best suited for | Relational and structured data     | Workloads matching specific NoSQL models        |
+
+Do not assume every SQL database only scales vertically or every NoSQL database automatically scales horizontally.
+
+Both categories have multiple scaling strategies.
+
+## **13.5 When should you use SQL?**
+
+SQL is a strong choice when:
+
+- Data has meaningful relationships.
+- Referential integrity matters.
+- Transactions are important.
+- Complex queries are needed.
+- The schema is relatively structured.
+
+Examples:
+
+- Banking.
+- ERP.
+- Inventory.
+- Accounting.
+- Order management.
+- Customer management.
+
+## **13.6 When should you use NoSQL?**
+
+NoSQL may be appropriate when:
+
+- The data model fits a specific NoSQL database.
+- Flexible document structures are useful.
+- Very high-volume distributed access is required.
+- Key-value access is the dominant pattern.
+- The application's access patterns favor denormalized data.
+
+Examples:
+
+- Distributed event storage.
+- Session storage.
+- Caching.
+- Product catalogs with highly variable attributes.
+- Graph relationship analysis.
+
+## **13.7 Can we use both?**
+
+Absolutely.
+
+This is called polyglot persistence.
+
+Example:
+
+```
+               APPLICATION
+                    |
+        +-----------+-----------+
+        |           |           |
+        v           v           v
+    PostgreSQL    Redis      MongoDB
+        |           |           |
+        v           v           v
+   Business DB   Cache      Documents
+```
+
+Each database serves a specific purpose.
+
+However, multiple database technologies introduce operational and consistency complexity.
+
+**Practical principle:** Choose a database based on data requirements and access patterns, not because a technology is fashionable.
+
+# **14. Database Indexes**
+
+Indexes are one of the most important tools for improving database query performance.
+
+## **14.1 What is a database index?**
+
+A database index is a data structure that helps the database locate rows more efficiently.
+
+Think of a book.
+
+Without an index, finding a particular topic might require reading every page.
+
+With an index, you can look up the topic and jump directly to the relevant page.
+
+A database index serves a similar purpose.
+
+## **14.2 Without an index**
+
+Imagine a products table with one million records.
+
+```
+SELECT *
+FROM products
+WHERE name = 'Laptop';
+```
+
+Without a suitable index, PostgreSQL may perform a sequential scan.
+
+```
+PRODUCTS TABLE
+
+Row 1       -> Check
+Row 2       -> Check
+Row 3       -> Check
+Row 4       -> Check
+...
+Row 1,000,000 -> Check
+```
+
+This can become expensive as the table grows.
+
+## **14.3 With an index**
+
+Create an index:
+
+```
+CREATE INDEX idx_products_name
+ON products(name);
+```
+
+The database can use the index to locate matching entries more efficiently.
+
+Conceptually:
+
+```
+              INDEX
+                |
+       +--------+--------+
+       |        |        |
+     Laptop   Mouse    Phone
+       |        |        |
+       v        v        v
+     ROW 5    ROW 9    ROW 12
+```
+
+The database does not necessarily read every row.
+
+## **14.4 B-tree indexes**
+
+B-tree indexes are widely used in relational databases, including PostgreSQL.
+
+They maintain an ordered structure that supports efficient searches.
+
+They are useful for:
+
+- Equality comparisons.
+- Range comparisons.
+- Sorting.
+- Prefix searches under appropriate collation and operator conditions.
+
+Examples:
+
+```
+CREATE INDEX idx_users_email
+ON users(email);
+```
+
+```
+SELECT *
+FROM users
+WHERE email = 'alice@example.com';
+```
+
+Range example:
+
+```
+SELECT *
+FROM orders
+WHERE created_at >= '2026-01-01';
+```
+
+## **14.5 Types of indexes**
+
+Common PostgreSQL index types include:
+
+| Index  | Typical use                        |
+| ------ | ---------------------------------- |
+| B-tree | Equality, ranges, ordering         |
+| Hash   | Equality comparisons               |
+| GIN    | JSONB, arrays, full-text search    |
+| GiST   | Geometric and specialized searches |
+| BRIN   | Large physically correlated tables |
+
+The right index depends on the data and query operators.
+
+## **14.6 Composite indexes**
+
+A composite index contains multiple columns.
+
+Example:
+
+```
+CREATE INDEX idx_orders_user_status
+ON orders(user_id, status);
+```
+
+Useful query:
+
+```
+SELECT *
+FROM orders
+WHERE user_id = '...'
+AND status = 'PAID';
+```
+
+### **Column order matters**
+
+For a B-tree composite index on:
+
+```
+(user_id, status)
+```
+
+It is generally most useful for queries that constrain the leading column, such as:
+
+```
+WHERE user_id = '...'
+```
+
+It may also support queries constraining both columns.
+
+But a query filtering only on `status` may not efficiently use this index.
+
+The order of columns should reflect common query patterns.
+
+## **14.7 Indexes have costs**
+
+Indexes are not free.
+
+They introduce:
+
+- Additional disk usage.
+- Memory overhead.
+- Write overhead.
+- Maintenance overhead.
+- Additional work during updates and deletes.
+
+When a row changes, related indexes may also need updating.
+
+Creating an index on every column is not a good strategy.
+
+## **14.8 How do you inspect query performance?**
+
+PostgreSQL provides:
+
+```
+EXPLAIN
+SELECT *
+FROM products
+WHERE name = 'Laptop';
+```
+
+For actual execution statistics:
+
+```
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT *
+FROM products
+WHERE name = 'Laptop';
+```
+
+Important concepts:
+
+- Sequential Scan.
+- Index Scan.
+- Index Only Scan.
+- Bitmap Index Scan.
+- Estimated rows.
+- Actual rows.
+- Execution time.
+- Buffer reads.
+
+`EXPLAIN ANALYZE` actually executes the query, so be careful when using it with statements that modify data.
+
+# **15. Caching**
+
+Caching stores data temporarily in a faster storage layer to reduce repeated computation or data retrieval.
+
+It is one of the most commonly used techniques for improving system performance.
+
+## **15.1 Why do we need caching?**
+
+Consider an application where 10,000 users request the same product.
+
+Without caching:
+
+```
+10,000 REQUESTS
+       |
+       v
+BACKEND API
+       |
+       v
+POSTGRESQL
+       |
+       v
+10,000 DATABASE OPERATIONS
+```
+
+With caching:
+
+```
+10,000 REQUESTS
+       |
+       v
+BACKEND API
+       |
+       v
+      REDIS
+       |
+       +---- CACHE HIT ----> RETURN DATA
+       |
+       +---- CACHE MISS ---> POSTGRESQL
+```
+
+The objective is to avoid unnecessary database queries.
+
+## **15.2 Cache hierarchy**
+
+Caching can happen at different levels.
+
+```
+           CLIENT
+              |
+              v
+       BROWSER CACHE
+              |
+              v
+           CDN CACHE
+              |
+              v
+       APPLICATION CACHE
+              |
+              v
+          REDIS CACHE
+              |
+              v
+          DATABASE
+```
+
+Examples:
+
+| Cache                 | Purpose                                       |
+| --------------------- | --------------------------------------------- |
+| Browser cache         | Stores resources locally                      |
+| CDN cache             | Stores content closer to users                |
+| Application memory    | Stores frequently used data in process memory |
+| Redis                 | Shared in-memory data store                   |
+| Database buffer cache | Keeps frequently accessed pages in memory     |
+
+## **15.3 Cache-aside pattern**
+
+This is a common caching strategy.
+
+Process:
+
+1. Application checks the cache.
+2. If the data exists, return it.
+3. Otherwise, retrieve the data from the database.
+4. Store it in the cache.
+5. Return the data.
+
+Pseudocode:
+
+```
+Product getProduct(UUID id) {
+
+    Product cached = redis.get(id);
+
+    if (cached != null) {
+        return cached;
+    }
+
+    Product product = database.findById(id);
+
+    redis.set(id, product);
+
+    return product;
+}
+```
+
+## **15.4 Write-through caching**
+
+When the application updates data, it writes to the cache and the database according to the write-through strategy.
+
+Conceptually:
+
+```
+APPLICATION
+     |
+     v
+CACHE
+     |
+     v
+DATABASE
+```
+
+The goal is to keep the cache synchronized with writes.
+
+The exact consistency guarantees depend on implementation.
+
+## **15.5 Write-behind caching**
+
+The application writes to the cache first.
+
+The database is updated asynchronously afterward.
+
+```
+APPLICATION
+     |
+     v
+CACHE
+     |
+     v
+ASYNC WRITE
+     |
+     v
+DATABASE
+```
+
+Advantages:
+
+- Can reduce immediate database write pressure.
+- May improve write throughput.
+
+Disadvantages:
+
+- Data can be lost if not persisted correctly.
+- Database and cache can temporarily disagree.
+- Recovery and retry mechanisms are necessary.
+
+This pattern requires careful durability design.
+
+## **15.6 Cache invalidation**
+
+One of the hardest problems in caching is keeping cached data accurate.
+
+Suppose a product's price changes.
+
+PostgreSQL:
+
+```
+Product price = 100
+```
+
+Redis:
+
+```
+Product price = 100
+```
+
+An administrator changes the price to 120.
+
+PostgreSQL:
+
+```
+Product price = 120
+```
+
+Redis:
+
+```
+Product price = 100
+```
+
+Now users may receive stale data.
+
+Possible solutions:
+
+- Delete the cached entry after updating the database.
+- Update the cached value.
+- Use a short expiration time.
+- Use event-driven invalidation.
+- Use versioning or other consistency mechanisms.
+
+Example:
+
+```
+@CacheEvict(value = "products", key = "#id")
+public void updateProduct(UUID id, UpdateProductRequest request) {
+    // Update product
+}
+```
+
+## **15.7 TTL — Time to Live**
+
+TTL defines how long cached data remains valid before expiration.
+
+Example:
+
+```
+Cache key: product:123
+Value: Laptop
+TTL: 300 seconds
+```
+
+After five minutes, the entry expires unless refreshed.
+
+TTL helps limit how long stale data remains available.
+
+## **15.8 Cache stampede**
+
+A cache stampede happens when an expired or missing cache entry causes many requests to simultaneously query the database.
+
+Example:
+
+```
+CACHE EXPIRES
+      |
+      v
+1,000 REQUESTS
+      |
+      v
+1,000 DATABASE QUERIES
+```
+
+Possible solutions:
+
+- Request coalescing.
+- Distributed locks.
+- Refreshing cache before expiration.
+- Randomized TTL.
+- Background refresh.
+
+## **15.9 Redis**
+
+Redis is an in-memory data store that supports multiple data structures.
+
+Common use cases:
+
+- Caching.
+- Session storage.
+- Rate limiting.
+- Counters.
+- Distributed coordination.
+- Queues and streams.
+
+Example Redis commands:
+
+```
+SET product:123 "Laptop"
+```
+
+```
+GET product:123
+```
+
+```
+EXPIRE product:123 300
+```
+
+```
+DEL product:123
+```
+
+Redis is not simply a replacement for PostgreSQL.
+
+They solve different problems.
+
+# **16. Database Replication**
+
+Replication means maintaining copies of database data across multiple database instances.
+
+It can improve availability, distribute read traffic, and support recovery strategies.
+
+## **16.1 Primary-replica architecture**
+
+A common database replication architecture uses:
+
+- One primary database.
+- One or more replicas.
+
+```
+                APPLICATION
+                     |
+                     v
+               PRIMARY DB
+                     |
+          +----------+----------+
+          |                     |
+          v                     v
+       REPLICA 1             REPLICA 2
+```
+
+The primary generally handles writes.
+
+Replicas receive changes from the primary and may serve reads.
+
+This is often called primary-replica or leader-follower replication.
+
+## **16.2 Write operations**
+
+Example:
+
+```
+UPDATE products
+SET price = 120
+WHERE id = '123';
+```
+
+The application sends the write to the primary database.
+
+The change is then propagated to replicas.
+
+## **16.3 Read operations**
+
+Read requests can be distributed across replicas.
+
+```
+WRITE REQUEST
+     |
+     v
+PRIMARY DB
+
+READ REQUEST
+     |
+     v
+REPLICA 1 / REPLICA 2
+```
+
+This can reduce the read workload on the primary.
+
+## **16.4 Synchronous replication**
+
+With synchronous replication, a commit waits for acknowledgement from the required synchronous standby or standbys according to the configured policy.
+
+Advantages:
+
+\- Stronger guarantees against losing acknowledged transactions during certain failures.
+
+Disadvantages:
+
+- Additional write latency.
+- Dependence on replica availability and network communication.
+
+## **16.5 Asynchronous replication**
+
+With asynchronous replication, the primary can commit without waiting for the replica to confirm that it has received the change.
+
+Advantages:
+
+- Lower write latency.
+- Less dependence on replica response time.
+
+Disadvantages:
+
+- Replicas may temporarily contain older data.
+- Recent committed changes may be lost during certain failures.
+
+## **16.6 Replication lag**
+
+Replication lag is the delay between a change being committed on the primary and becoming visible on a replica.
+
+Example:
+
+```
+PRIMARY:
+Product price = 120
+
+REPLICA:
+Product price = 100
+```
+
+A user might read outdated data from the replica.
+
+This is called a stale read.
+
+Solutions depend on business requirements:
+
+- Read from the primary for critical operations.
+- Wait until the replica catches up.
+- Use session consistency techniques.
+- Track replication positions or transaction visibility.
+
+## **16.7 Failover**
+
+Failover is the process of switching from a failed primary to another database instance.
+
+```
+BEFORE FAILURE
+
+PRIMARY DB
+     |
+     v
+REPLICA DB
+
+
+AFTER FAILURE
+
+PRIMARY DB: FAILED
+
+REPLICA DB
+     |
+     v
+PROMOTED TO PRIMARY
+```
+
+Failover can be automatic or manual.
+
+It requires careful handling of:
+
+- Replica freshness.
+- Split-brain scenarios.
+- Client connection changes.
+- Promotion.
+- Recovery of the old primary.
+
+## **16.8 PostgreSQL replication**
+
+PostgreSQL supports physical streaming replication and logical replication.
+
+**Physical streaming replication**
+
+Replicates changes at the storage/WAL level to maintain a physical standby.
+
+**Logical replication**
+
+Replicates selected database changes using a logical representation of those changes.
+
+These mechanisms serve different purposes and have different limitations.
+
+# **17. Database Sharding**
+
+Sharding is a technique for distributing data across multiple independent database partitions, commonly across multiple database servers.
+
+It is used when one database instance is no longer sufficient for the required workload or storage.
+
+## **17.1 What is a shard?**
+
+A shard is one partition of a larger dataset.
+
+Imagine a database containing 100 million users.
+
+Instead of storing every user in one database, we distribute users across multiple databases.
+
+```
+                 APPLICATION
+                      |
+                      v
+                SHARD ROUTER
+                      |
+          +-----------+-----------+
+          |           |           |
+          v           v           v
+       SHARD 1     SHARD 2     SHARD 3
+       Users       Users       Users
+       1-33M       34-66M      67-100M
+```
+
+The application determines which shard contains the required data.
+
+## **17.2 Why shard a database?**
+
+Reasons include:
+
+- Storage limitations.
+- Write throughput limitations.
+- High database workload.
+- Need to distribute data across machines.
+- Independent capacity management.
+
+Sharding is more complex than simply adding a read replica.
+
+## **17.3 Sharding vs. replication**
+
+| Sharding                                        | Replication                             |
+| ----------------------------------------------- | --------------------------------------- |
+| Distributes different data partitions           | Copies the same data                    |
+| Primarily supports horizontal data distribution | Supports availability and read scaling  |
+| Each shard owns part of the dataset             | Replicas contain copies of primary data |
+| Queries may need routing                        | Reads may be distributed among replicas |
+
+Example:
+
+```
+SHARDING:
+
+DB 1: Users A-H
+DB 2: Users I-P
+DB 3: Users Q-Z
+```
+
+```
+REPLICATION:
+
+PRIMARY: All users
+REPLICA: All users
+REPLICA: All users
+```
+
+## **17.4 Sharding strategies**
+
+### **1. Range-based sharding**
+
+Data is distributed according to a range of values.
+
+Example:
+
+```
+User IDs 1-1000      -> SHARD 1
+User IDs 1001-2000   -> SHARD 2
+User IDs 2001-3000   -> SHARD 3
+```
+
+Advantages:
+
+- Simple routing.
+- Efficient range queries in some cases.
+
+Disadvantages:
+
+- Uneven distribution.
+- Hotspots when new records concentrate in one range.
+
+### **2. Hash-based sharding**
+
+A hash function determines the shard.
+
+Example:
+
+```
+shard = hash(user_id) % number_of_shards
+```
+
+For three shards:
+
+```
+hash(user_id) % 3
+
+Result 0 -> SHARD 1
+Result 1 -> SHARD 2
+Result 2 -> SHARD 3
+```
+
+Advantages:
+
+- Can distribute records relatively evenly.
+- Avoids some range-based hotspots.
+
+Disadvantages:
+
+- Range queries can be more complicated.
+- Changing the number of shards may require significant data redistribution.
+
+### **3. Geographic sharding**
+
+Data is distributed according to geographic location.
+
+Example:
+
+```
+Cameroon       -> AFRICA DB
+Canada         -> NORTH AMERICA DB
+France         -> EUROPE DB
+```
+
+This can help with regional latency, data residency, and regulatory requirements.
+
+## **17.5 Hotspots**
+
+A hotspot occurs when one shard receives significantly more workload than others.
+
+Example:
+
+```
+SHARD 1: 10% traffic
+SHARD 2: 80% traffic
+SHARD 3: 10% traffic
+```
+
+Even though data is distributed, the system can still experience a bottleneck.
+
+A good shard key should distribute both data and workload effectively.
+
+## **17.6 Choosing a shard key**
+
+The shard key is the attribute used to determine which shard stores a record.
+
+Good shard keys should ideally:
+
+- Distribute data evenly.
+- Distribute workload evenly.
+- Support common access patterns.
+- Avoid creating hotspots.
+- Minimize cross-shard queries.
+
+## **17.7 Database partitioning vs. sharding**
+
+These terms are related but different.
+
+**Partitioning**
+
+Divides a table into smaller parts, often within one database system.
+
+**Sharding**
+
+Distributes data across multiple database instances or servers.
+
+Example:
+
+```
+ONE DATABASE
+    |
+    +-- Partition 1
+    +-- Partition 2
+    +-- Partition 3
+```
+
+Versus:
+
+```
+DATABASE SERVER 1
+DATABASE SERVER 2
+DATABASE SERVER 3
+```
+
+Partitioning can improve manageability and query performance, but it does not automatically distribute database workload across multiple servers.
+
+# **18. The Design We Made So Far**
+
+Now let's combine everything into one architecture.
+
+We started with a simple application and progressively addressed its limitations.
+
+## **18.1 Version 1 — Basic architecture**
+
+Initially, we have one backend server and one database.
+
+```
+       CLIENTS
+          |
+          v
+     BACKEND SERVER
+          |
+          v
+       DATABASE
+```
+
+Problems:
+
+- Limited CPU and RAM.
+- One application instance.
+- Database can become overloaded.
+- Server failure causes downtime.
+- No redundancy.
+
+## **18.2 Version 2 — Introduce a load balancer**
+
+We add multiple backend instances.
+
+```
+             CLIENTS
+                |
+                v
+          LOAD BALANCER
+                |
+        +-------+-------+
+        |       |       |
+        v       v       v
+      API 1   API 2   API 3
+        |       |       |
+        +-------+-------+
+                |
+                v
+             DATABASE
+```
+
+Benefits:
+
+- Horizontal scaling.
+- Traffic distribution.
+- Health checks.
+- Better application availability.
+
+Remaining problem:
+
+The database is still a bottleneck and a potential single point of failure.
+
+## **18.3 Version 3 — Introduce caching**
+
+We add Redis.
+
+```
+                CLIENTS
+                   |
+                   v
+              LOAD BALANCER
+                   |
+          +--------+--------+
+          |        |        |
+          v        v        v
+        API 1    API 2    API 3
+          |        |        |
+          +--------+--------+
+                   |
+                   v
+                 REDIS
+                   |
+                   v
+               POSTGRESQL
+```
+
+Benefits:
+
+- Faster retrieval of frequently accessed data.
+- Reduced database workload.
+- Better response times for cache hits.
+
+Remaining problem:
+
+The database still needs redundancy and recovery mechanisms.
+
+## **18.4 Version 4 — Introduce replication**
+
+We add a primary database and replicas.
+
+```
+                   CLIENTS
+                      |
+                      v
+                LOAD BALANCER
+                      |
+            +---------+---------+
+            |         |         |
+            v         v         v
+          API 1     API 2     API 3
+            |         |         |
+            +---------+---------+
+                      |
+                      v
+                    REDIS
+                      |
+             +--------+--------+
+             |                 |
+             v                 v
+        PRIMARY DB         REPLICA DB
+             |                 ^
+             +--- REPLICATION--+
+```
+
+Benefits:
+
+- Read distribution.
+- Better database availability options.
+- Potential failover capability.
+
+Remember that replication lag and failover complexity still need to be handled.
+
+## **18.5 Version 5 — Introduce sharding**
+
+When the database workload and storage requirements grow beyond what a single database cluster can efficiently support, we can consider sharding.
+
+```
+                      CLIENTS
+                         |
+                         v
+                   LOAD BALANCER
+                         |
+                         v
+                    BACKEND APIs
+                         |
+                         v
+                     REDIS
+                         |
+                         v
+                    SHARD ROUTER
+                         |
+              +----------+----------+
+              |          |          |
+              v          v          v
+           SHARD 1    SHARD 2    SHARD 3
+              |          |          |
+              v          v          v
+           REPLICAS   REPLICAS   REPLICAS
+```
+
+Benefits:
+
+- Distributed data storage.
+- Increased database capacity.
+- Workload distribution.
+
+However, sharding introduces significant complexity around data routing, transactions, rebalancing, and cross-shard queries.
+
+## **18.6 Evolution of the architecture**
+
+| Version | Problem                       | Solution                         |
+| ------- | ----------------------------- | -------------------------------- |
+| 1       | Single server limitations     | Basic client-server architecture |
+| 2       | CPU/RAM exhaustion            | Load balancing                   |
+| 3       | Database overload             | Caching                          |
+| 4       | Database failure              | Replication and backups          |
+| 5       | Database capacity limitations | Sharding                         |
+
+This is the central lesson of the video:
+
+**System architecture evolves as the application's requirements and limitations evolve.**
+
+You should not introduce every component from the beginning.
+
+Start simple, measure bottlenecks, and introduce the appropriate solution.
+
+# **19. Important System Design Terminology**
+
+This section consolidates important concepts you should recognize when reading technical documentation or participating in system design interviews.
+
+## **19.1 Infrastructure and architecture**
+
+| Term            | Definition                                            |
+| --------------- | ----------------------------------------------------- |
+| Client          | Application requesting a service                      |
+| Server          | Computer or program providing a service               |
+| Backend         | Server-side application logic                         |
+| Frontend        | User-facing application interface                     |
+| API             | Interface allowing software components to communicate |
+| Reverse proxy   | Server that forwards requests to backend servers      |
+| Load balancer   | Distributes incoming traffic                          |
+| Gateway         | Entry point for requests into a system                |
+| Monolith        | Application deployed as one unit                      |
+| Microservices   | Independently deployable services                     |
+| Container       | Isolated application execution environment            |
+| Virtual machine | Virtualized computer                                  |
+| Deployment      | Making software available in an environment           |
+
+## **19.2 Performance and scalability**
+
+| Term               | Definition                                |
+| ------------------ | ----------------------------------------- |
+| Scalability        | Ability to handle increasing workload     |
+| Vertical scaling   | Increasing resources on one machine       |
+| Horizontal scaling | Adding machines or instances              |
+| Latency            | Time taken to complete an operation       |
+| Throughput         | Amount of work completed per unit of time |
+| RPS                | Requests per second                       |
+| Concurrent users   | Users active at the same time             |
+| Bottleneck         | Component limiting system performance     |
+| CPU utilization    | Percentage of CPU capacity being used     |
+| Memory utilization | Amount of memory being consumed           |
+| P95                | 95th percentile measurement               |
+| P99                | 99th percentile measurement               |
+
+## **19.3 Database concepts**
+
+| Term            | Definition                                  |
+| --------------- | ------------------------------------------- |
+| SQL             | Language for querying relational databases  |
+| NoSQL           | Non-relational database models              |
+| Schema          | Structure defining database organization    |
+| Primary key     | Uniquely identifies a row                   |
+| Foreign key     | Establishes a relationship between tables   |
+| Index           | Data structure that accelerates lookups     |
+| Query           | Request to retrieve or modify data          |
+| Transaction     | Group of database operations                |
+| ACID            | Transaction properties                      |
+| Replication     | Maintaining copies of data                  |
+| Sharding        | Distributing data across database instances |
+| Partitioning    | Dividing data into smaller parts            |
+| Replication lag | Delay before changes appear on replicas     |
+| Failover        | Switching to a backup component             |
+| Connection pool | Reusable collection of database connections |
+
+## **19.4 Caching concepts**
+
+| Term               | Definition                                                             |
+| ------------------ | ---------------------------------------------------------------------- |
+| Cache              | Temporary storage of frequently accessed data                          |
+| Cache hit          | Requested data exists in the cache                                     |
+| Cache miss         | Requested data is absent from the cache                                |
+| TTL                | Time before cached data expires                                        |
+| Cache invalidation | Removing or updating stale cache entries                               |
+| Cache stampede     | Many simultaneous requests overwhelm the source after cache expiration |
+| Redis              | In-memory data store                                                   |
+| Cache-aside        | Application checks cache before database                               |
+| Write-through      | Writes update cache and underlying storage                             |
+| Write-behind       | Writes are persisted asynchronously                                    |
+
+## **19.5 Reliability and availability**
+
+| Term                    | Definition                                            |
+| ----------------------- | ----------------------------------------------------- |
+| Availability            | Percentage of time a system is operational            |
+| Reliability             | Probability of operating correctly over a period      |
+| Fault tolerance         | Ability to continue despite component failures        |
+| Redundancy              | Having additional components                          |
+| Single Point of Failure | Component whose failure can disrupt a critical system |
+| Backup                  | Recoverable copy of data                              |
+| Recovery                | Restoring systems or data                             |
+| RPO                     | Maximum acceptable data loss measured in time         |
+| RTO                     | Maximum acceptable recovery time                      |
+| Health check            | Determines whether a component is healthy             |
+| Disaster recovery       | Strategy for recovering after major incidents         |
+
+# **20. Important Concepts to Understand Beyond the Video**
+
+The video provides the fundamentals. These additional concepts connect those fundamentals to real-world distributed systems.
+
+## **20.1 CAP Theorem**
+
+CAP is an important concept when designing distributed data systems.
+
+It describes a trade-off involving three properties:
+
+- Consistency.
+- Availability.
+- Partition tolerance.
+
+**Consistency (C)**
+
+All clients observe data that satisfies the system's consistency guarantee.
+
+**Availability (A)**
+
+Every request to a non-failing node receives a response, although that response may not contain the latest data.
+
+**Partition tolerance (P)**
+
+The system continues operating despite network communication failures between nodes.
+
+The important insight:
+
+When a network partition occurs, a distributed system cannot guarantee both full consistency and full availability under the CAP model.
+
+It must make a trade-off.
+
+For example:
+
+```
+             NETWORK PARTITION
+                     |
+           +---------+---------+
+           |                   |
+           v                   v
+        NODE A               NODE B
+           X                   X
+           |                   |
+           +---- CONNECTION ---+
+                  FAILED
+```
+
+Some systems may reject certain operations to preserve consistency.
+
+Others may continue accepting requests while allowing temporary inconsistency.
+
+**Important:** CAP is not a simple rule that every system must choose only two properties at all times. The trade-off is specifically relevant during a network partition.
+
+## **20.2 Eventual consistency**
+
+Eventual consistency means that replicas may temporarily contain different values, but if updates stop and replication succeeds, they eventually converge.
+
+Example:
+
+```
+PRIMARY DATABASE:
+Product stock = 10
+
+REPLICA DATABASE:
+Product stock = 8
+```
+
+After replication catches up:
+
+```
+PRIMARY DATABASE:
+Product stock = 10
+
+REPLICA DATABASE:
+Product stock = 10
+```
+
+This can be acceptable for some use cases, such as analytics or non-critical feeds.
+
+It may be unacceptable for certain inventory or financial operations.
+
+## **20.3 Synchronous vs. asynchronous communication**
+
+**Synchronous communication**
+
+The caller waits for a response.
+
+Example:
+
+```
+ORDER SERVICE
+      |
+      | HTTP REQUEST
+      v
+PAYMENT SERVICE
+      |
+      | HTTP RESPONSE
+      v
+ORDER SERVICE
+```
+
+Advantages:
+
+- Simple request-response model.
+- Immediate response.
+- Easier to understand initially.
+
+Disadvantages:
+
+- Caller depends on service availability.
+- Slow responses affect the caller.
+- Network timeouts must be handled.
+
+**Asynchronous communication**
+
+The sender publishes a message or event and does not need to wait for the consumer to finish processing it.
+
+Example:
+
+```
+ORDER SERVICE
+      |
+      v
+ MESSAGE BROKER
+      |
+      v
+PAYMENT WORKER
+```
+
+Examples of messaging systems:
+
+- RabbitMQ.
+- Apache Kafka.
+- Amazon SQS.
+
+Asynchronous communication is useful for background processing and decoupling components.
+
+## **20.4 Message queues**
+
+A message queue allows one component to send work to another component without requiring immediate execution.
+
+Example:
+
+An order is created.
+
+```
+USER PLACES ORDER
+        |
+        v
+ORDER SERVICE
+        |
+        v
+SAVE ORDER
+        |
+        v
+PUBLISH EVENT
+        |
+        v
+MESSAGE QUEUE
+        |
+        +----------+----------+
+        |                     |
+        v                     v
+ EMAIL WORKER           NOTIFICATION WORKER
+        |                     |
+        v                     v
+ SEND EMAIL           SEND NOTIFICATION
+```
+
+Benefits:
+
+- Decoupling.
+- Background processing.
+- Load buffering.
+- Retry capabilities.
+- Better handling of temporary downstream failures.
+
+However, message processing introduces concerns such as duplicate delivery, ordering, retries, and dead-letter queues.
+
+## **20.5 Rate limiting**
+
+Rate limiting controls how frequently a client can access an API.
+
+Example:
+
+```
+Maximum: 100 requests per minute
+
+Client sends 101 requests.
+
+Requests 1-100: Accepted
+Request 101: Rejected
+```
+
+The server can return:
+
+```
+HTTP/1.1 429 Too Many Requests
+```
+
+Rate limiting helps:
+
+- Protect infrastructure.
+- Prevent abuse.
+- Reduce denial-of-service impact.
+- Enforce API usage limits.
+- Control resource consumption.
+
+Common algorithms:
+
+- Fixed window.
+- Sliding window.
+- Token bucket.
+- Leaky bucket.
+
+Redis can be used to implement distributed rate limiting.
+
+## **20.6 CDN — Content Delivery Network**
+
+A CDN is a geographically distributed network of servers that delivers content closer to users.
+
+Example:
+
+```
+           USER IN CANADA
+                  |
+                  v
+              CDN EDGE
+                  |
+                  v
+           NEAREST CONTENT
+```
+
+Instead of retrieving every static asset from the origin server, the CDN can serve cached content from a nearby location.
+
+Common use cases:
+
+- Images.
+- CSS.
+- JavaScript.
+- Videos.
+- Static files.
+
+Examples:
+
+- Cloudflare.
+- Amazon CloudFront.
+- Fastly.
+
+CDNs can improve performance and reduce origin-server traffic.
+
+# **21. System Design: A Practical Design Methodology**
+
+When you receive a system design problem, follow a consistent process.
+
+## **Step 1 — Understand the problem**
+
+Do not start drawing architecture immediately.
+
+Identify:
+
+- What problem are we solving?
+- Who uses the system?
+- What are the essential features?
+- What is outside the scope?
+
+## **Step 2 — Define requirements**
+
+Separate:
+
+- Functional requirements.
+- Non-functional requirements.
+
+Prioritize the most important requirements.
+
+## **Step 3 — Estimate the workload**
+
+Estimate:
+
+- Number of users.
+- Concurrent users.
+- Requests per second.
+- Read/write ratio.
+- Data storage requirements.
+- Expected traffic growth.
+
+## **Step 4 — Design the API**
+
+Identify the main endpoints.
+
+Example:
+
+```
+POST   /api/v1/products
+GET    /api/v1/products
+GET    /api/v1/products/{id}
+PATCH  /api/v1/products/{id}
+DELETE /api/v1/products/{id}
+```
+
+## **Step 5 — Design the data model**
+
+Identify:
+
+- Entities.
+- Relationships.
+- Constraints.
+- Primary keys.
+- Foreign keys.
+- Access patterns.
+
+## **Step 6 — Create the high-level architecture**
+
+Identify the components:
+
+- Client.
+- Load balancer.
+- API.
+- Database.
+- Cache.
+- Message broker.
+- External services.
+
+Only introduce components that solve an identified problem.
+
+## **Step 7 — Identify bottlenecks and failure scenarios**
+
+Ask:
+
+- What happens if the application server fails?
+- What happens if the database becomes unavailable?
+- What happens when traffic increases?
+- What happens if Redis is unavailable?
+- What happens if a downstream service times out?
+
+## **Step 8 — Explain trade-offs**
+
+Every architectural decision has consequences.
+
+Example:
+
+| Decision        | Benefit                       | Cost                   |
+| --------------- | ----------------------------- | ---------------------- |
+| Redis caching   | Faster reads                  | Cache invalidation     |
+| Replication     | Read scaling and availability | Replication lag        |
+| Sharding        | More data capacity            | Routing complexity     |
+| Microservices   | Independent deployment        | Operational complexity |
+| Async messaging | Decoupling                    | Eventual consistency   |
+
+## **Step 9 — Consider security and observability**
+
+Security:
+
+- Authentication.
+- Authorization.
+- Encryption.
+- Input validation.
+- Rate limiting.
+- Tenant isolation.
+
+Observability:
+
+- Logs.
+- Metrics.
+- Distributed tracing.
+- Health checks.
+- Alerts.
+
+## **Step 10 — Validate the design**
+
+Check whether the architecture actually satisfies the original requirements.
+
+Do not assume that adding more components automatically makes the system better.
+
+# **22. Practical Exercises**
+
+The best way to learn system design is to apply the concepts to systems you understand.
+
+These exercises progressively introduce the topics covered in this lesson.
+
+## **Exercise 1 — Design a URL Shortener**
+
+Beginner
+
+[Designing a URL Shortener like Bitly | by Manishnalumachu | Apr, 2026 | Medium](https://images.openai.com/static-rsc-4/EdZQUPun9wN8PUxGFXU6fl6vJ39Zo99Gqo3TOXrhO_O7jv1JzOdGqXAk72ebsbCxBS8KfqUgSQGN3wg0TyfkH01ev5DYnICiSBiIZd6Us0_Wod7Q6V4NvZDpuOOduuRmFXtf69puSPc-YUfCyDMFxJLSN8fI1GqUyvYSxvN5thE?purpose=inline)
+
+[medium.com](https://medium.com/%40manishnalumachu/designing-a-url-shortener-like-bitly-c0e214370634?utm_source=chatgpt.com)
+
+Requirements:
+
+- Users submit long URLs.
+- System generates short URLs.
+- Users access short URLs.
+- System redirects to the original URL.
+
+Questions:
+
+1. What are the functional requirements?
+2. What are the non-functional requirements?
+3. What database would you choose?
+4. How would you generate unique short codes?
+5. What happens when millions of users access the same URL?
+6. Where would caching help?
+
+Concepts to practice:
+
+- Client-server architecture.
+- API design.
+- SQL.
+- Indexing.
+- Caching.
+- Horizontal scaling.
+
+## **Exercise 2 — Design an E-commerce Application**
+
+Beginner
+
+[Designing an E-commerce Platform in 45 Minutes: A Complete System Design Interview Guide](https://images.openai.com/static-rsc-4/NPRJxSE_cIsiPiefcQV2TWyRq8cxqtmpeG1dmZWV-6V1xiSb3-53LKhHdrrd5YmL4Yfp6jgoOo5BKut_3K5fuOq9wEiV7Xmb_jlCSRHE39JefwOvSeYenT0trBczo2VyJUWvtdpvddWW0k-Zp2PjbfaD5t3lWMy5g_SofmAMLUs?purpose=inline)
+
+[designgurus.substack.com](https://designgurus.substack.com/p/designing-an-e-commerce-platform?utm_source=chatgpt.com)
+
+Requirements:
+
+- User registration.
+- Product catalog.
+- Shopping cart.
+- Orders.
+- Payments.
+- Inventory management.
+
+Questions:
+
+1. What are the main entities?
+2. What relationships exist between them?
+3. What are the main API endpoints?
+4. Would you use a monolith or microservices?
+5. What data should be cached?
+6. How would you handle database failures?
+7. How do you prevent overselling inventory?
+
+Concepts to practice:
+
+- Functional requirements.
+- Non-functional requirements.
+- HLD and LLD.
+- SQL.
+- Indexing.
+- Caching.
+- Replication.
+
+## **Exercise 3 — Design a URL-based Social Media Feed**
+
+Intermediate
+
+[Aman's AI Journal • Distilled • Newsfeed RecSys Design](https://images.openai.com/static-rsc-4/YS_pfc23g8Kdl7bgGi4PcH_8V5fSQY8ohmShm0ntNKWSjl_JzsQifZ7adBH5uBQMDkbwiX3_gTrA0VjSaogoxLsoauREcLtVHT3hP6-8Dr0827Xi9o4Sx3RCNSMh414S8BYo6LjlU6x7FYral3dVkXpI8m7AmieXI4H2cXUWN5A?purpose=inline)
+
+[aman.ai](https://aman.ai/sysdes/newsfeed/?utm_source=chatgpt.com)
+
+Requirements:
+
+- Users create posts.
+- Users follow other users.
+- Users view a feed.
+- Users like and comment on posts.
+
+Questions:
+
+1. What are the main access patterns?
+2. Is the application read-heavy or write-heavy?
+3. How would you retrieve a user's feed?
+4. How would you cache popular posts?
+5. What happens when one user has millions of followers?
+6. Would you use asynchronous processing?
+
+Concepts to practice:
+
+- Data modeling.
+- NoSQL.
+- Caching.
+- Message queues.
+- Replication.
+- Horizontal scaling.
+
+## **Exercise 4 — Design a Multi-Tenant ERP**
+
+Apply to Prodigo
+
+[WebElectra](https://images.openai.com/static-rsc-4/6TD0EqK1Pj4v9qw7iObJmwk1JzCamf4leF8I8OLQnzhfh89rQYzM2bxCWBTF5O-7r3jhJpqiQgOWqd7YlhOl4MFef0WZOHTG_fAlFTrkSGtLJQY8n4RveTw22RIo32Mchm2DDie8J-GwoGFdsgAVynbL6q6ufft2UVpMlZq-dl8?purpose=inline)
+
+[webelectra.com](https://webelectra.com/blog/?utm_source=chatgpt.com)
+
+Requirements:
+
+- Multiple organizations.
+- Employee accounts.
+- Role-based permissions.
+- Inventory management.
+- Sales management.
+- Invoicing.
+- Payments.
+
+Questions:
+
+1. How do you isolate tenant data?
+2. Would you use a shared database or separate databases?
+3. How do you prevent one tenant from accessing another tenant's records?
+4. What information should be cached?
+5. How do you scale backend instances?
+6. How should modules communicate?
+7. What happens if the database fails?
+8. When would you consider extracting a module into a microservice?
+
+Concepts to practice:
+
+- Modular monolith.
+- Multi-tenancy.
+- Database modeling.
+- Stateless APIs.
+- Load balancing.
+- Redis.
+- Database replication.
+- Security.
+
+# **23. Knowledge Check**
+
+Try answering these questions without looking at the notes.
+
+**System Design Quiz**
+
+0/8 answered
+
+**1. What is the main purpose of a load balancer?**
+
+Store application data
+
+Distribute traffic across backend instances
+
+Encrypt database records
+
+Compile application code
+
+**2. What is the difference between vertical and horizontal scaling?**
+
+Vertical adds machines; horizontal adds RAM
+
+Vertical upgrades one machine; horizontal adds machines
+
+They are identical
+
+Horizontal only applies to databases
+
+**3. What is the primary purpose of Redis in a cache-aside architecture?**
+
+Replace the application server
+
+Store frequently accessed data for faster retrieval
+
+Compile SQL queries
+
+Replace all database backups
+
+**4. What does database replication do?**
+
+Divides data into unrelated partitions
+
+Maintains copies of data across database instances
+
+Removes database indexes
+
+Compresses all database records
+
+**5. What is a shard?**
+
+A copy of the entire database
+
+A database connection
+
+A partition of a dataset distributed across database instances
+
+A type of HTTP request
+
+**6. What is a non-functional requirement?**
+
+Users can create an account
+
+Users can delete products
+
+The API must meet a 200 ms p95 latency target
+
+Users can create invoices
+
+**7. Why is a stateless backend easier to scale horizontally?**
+
+It does not need a database
+
+Any suitable instance can process a request without depending on its local previous session state
+
+It never uses authentication
+
+It cannot fail
+
+**8. What is the main cost of adding database indexes?**
+
+They eliminate transactions
+
+They require additional storage and add write-maintenance overhead
+
+They prevent SELECT queries
+
+They remove the need for backups
+
+Submit answers
+
+# **24. Final Revision Sheet**
+
+These are the most important ideas to retain from this learning session.
+
+| Problem                               | Common solution                                         |
+| ------------------------------------- | ------------------------------------------------------- |
+| Server CPU/RAM exhaustion             | Horizontal scaling and load balancing                   |
+| Database overloaded by repeated reads | Caching                                                 |
+| Server failure                        | Redundancy and multiple instances                       |
+| Database failure                      | Replication and failover                                |
+| Data loss                             | Backups and recovery                                    |
+| Slow database queries                 | Indexes and query optimization                          |
+| Increasing database storage/workload  | Partitioning or sharding                                |
+| Session dependency between instances  | Stateless architecture or shared session storage        |
+| Too many API requests                 | Rate limiting                                           |
+| Slow static content delivery          | CDN                                                     |
+| Long-running operations               | Asynchronous processing                                 |
+| Increasing application complexity     | Modular architecture and appropriate service boundaries |
+
+## **The five fundamental questions to remember**
+
+1. **What are we building?** — Requirements.
+2. **How is it structured?** — Architecture.
+3. **Where does the data live?** — Data modeling and databases.
+4. **How does it handle growth?** — Scalability and performance.
+5. **What happens when something fails?** — Reliability and fault tolerance.
+
+## **Recommended learning order**
+
+After completing this introductory lesson, I recommend studying the following topics in sequence:
+
+## **System Design Learning Roadmap**
+
+1. **Foundations**
+
+   Current lesson
+
+   Client-server, HLD/LLD, requirements, monoliths, scaling.
+
+2. **Networking fundamentals**
+
+   DNS, TCP/IP, TLS, HTTP/HTTPS, reverse proxies, ports, sockets.
+
+3. **Database engineering**
+
+   PostgreSQL, normalization, transactions, isolation levels, indexes, query optimization, partitioning.
+
+4. **Caching**
+
+   Redis, eviction policies, TTL, cache invalidation, distributed caching.
+
+5. **Distributed systems**
+
+   Replication, sharding, consistency, CAP theorem, consensus, failure handling.
+
+6. **Asynchronous architecture**
+
+   Message queues, Kafka, RabbitMQ, event-driven architecture, retries, idempotency.
+
+7. **Production infrastructure**
+
+   Docker, Kubernetes, load balancing, CDN, autoscaling, cloud deployment.
+
+8. **Reliability and observability**
+
+   Logging, metrics, tracing, SLOs, SLIs, disaster recovery, monitoring.
+
+9. **Advanced architecture**
+
+   Microservices, API gateways, service discovery, distributed transactions, CQRS, event sourcing.
+
+## References and additional resources
+
+These are useful resources to accompany the notes.
+
+1. [Roadmap.sh — System Design](https://roadmap.sh/system-design?utm_source=chatgpt.com) — A visual learning roadmap.
+2. [System Design Primer](https://github.com/donnemartin/system-design-primer?utm_source=chatgpt.com) — Comprehensive GitHub repository with explanations and diagrams.
+3. [Martin Fowler](https://martinfowler.com/?utm_source=chatgpt.com) — Software architecture and distributed systems articles.
+4. [PostgreSQL Documentation](https://www.postgresql.org/docs/?utm_source=chatgpt.com) — Database internals, indexing, transactions and replication.
+5. [Redis Documentation](https://redis.io/docs/latest/?utm_source=chatgpt.com) — Caching and data structures.
+6. [Spring Boot Actuator](https://docs.spring.io/spring-boot/reference/actuator/?utm_source=chatgpt.com) — Health checks and application monitoring.
+7. [MDN HTTP Documentation](https://developer.mozilla.org/en-US/docs/Web/HTTP?utm_source=chatgpt.com) — HTTP fundamentals.
+8. [AWS Architecture Center](https://aws.amazon.com/architecture/?utm_source=chatgpt.com) — Real-world architecture patterns.

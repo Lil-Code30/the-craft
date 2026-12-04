@@ -1,0 +1,181 @@
+---
+title: "Functional and Non-Functional Requirements"
+description: "Defining system behavior, quality attributes, availability, latency, and throughput."
+---
+
+Before designing an application, we need to understand what the application must do and how well it must do it.
+
+These requirements guide every architectural decision.
+
+## **5.1 Functional Requirements (FR)**
+
+Functional requirements describe **what a system must do**.
+
+They define the features, operations, and behaviors expected from the application.
+
+Example: E-commerce application.
+
+| ID    | Functional requirement               |
+| ----- | ------------------------------------ |
+| FR-01 | Users can register and log in        |
+| FR-02 | Users can browse products            |
+| FR-03 | Users can search for products        |
+| FR-04 | Users can add products to their cart |
+| FR-05 | Users can place orders               |
+| FR-06 | Users can make payments              |
+| FR-07 | Administrators can manage inventory  |
+
+Functional requirements describe the application's behavior.
+
+Example:
+
+```
+User requests product details
+           |
+           v
+Application receives request
+           |
+           v
+Application retrieves product
+           |
+           v
+Application returns product details
+```
+
+## **5.2 Non-Functional Requirements (NFR)**
+
+Non-functional requirements describe **how well the system must operate**.
+
+They define the quality attributes and operational constraints of the application.
+
+Examples:
+
+| Requirement     | Description                                    |
+| --------------- | ---------------------------------------------- |
+| Performance     | API responds within 200 ms for 95% of requests |
+| Availability    | Service maintains 99.9% availability           |
+| Scalability     | System supports increasing traffic             |
+| Security        | Sensitive data is protected                    |
+| Reliability     | Operations execute correctly                   |
+| Maintainability | Developers can modify the system easily        |
+| Durability      | Committed data is not lost                     |
+| Fault tolerance | System handles component failures              |
+
+NFRs should be measurable whenever possible.
+
+For example, saying:
+
+> The application should be fast.
+
+Is not sufficiently precise.
+
+A better requirement:
+
+> 95% of product retrieval requests should complete within 200 ms under the expected production workload.
+
+## **5.3 Understanding Availability**
+
+Availability measures the percentage of time a system is operational and accessible.
+
+Formula:
+
+```
+Availability = (Uptime / Total Time) x 100
+```
+
+For example, a system with 99.9% availability has approximately 0.1% downtime.
+
+**Availability targets and approximate annual downtime**
+
+| Availability | Annual downtime              |
+| ------------ | ---------------------------- |
+| 99%          | 3 days, 15 hours, 36 minutes |
+| 99.9%        | 8 hours, 45 minutes          |
+| 99.99%       | 52 minutes, 34 seconds       |
+| 99.999%      | 5 minutes, 15 seconds        |
+
+Higher availability generally requires additional infrastructure, redundancy, monitoring, and operational complexity.
+
+## **5.4 Understanding Latency and Throughput**
+
+These two concepts are essential when discussing performance.
+
+**Latency**
+
+Latency is the time required to complete an operation.
+
+Example:
+
+```
+Client sends request
+       |
+       v
+Server processes request
+       |
+       v
+Client receives response
+
+Total latency = 120 ms
+```
+
+**Throughput**
+
+Throughput measures how much work a system completes within a given period.
+
+Example:
+
+- 100 requests per second.
+- 5,000 transactions per minute.
+- 1 million events per hour.
+
+| Concept    | Meaning                     | Example               |
+| ---------- | --------------------------- | --------------------- |
+| Latency    | Time per operation          | 120 ms                |
+| Throughput | Operations per unit of time | 1,000 requests/second |
+
+A system can have high throughput but high latency, or low latency but limited throughput.
+
+### **Percentiles: p50, p95 and p99**
+
+Average latency does not tell the whole story.
+
+Suppose 100 requests have these latency characteristics:
+
+- p50 = 80 ms.
+- p95 = 250 ms.
+- p99 = 900 ms.
+
+This means:
+
+- 50% of requests complete within 80 ms.
+- 95% complete within 250 ms.
+- 99% complete within 900 ms.
+
+p95 and p99 are especially useful for understanding the slower experiences users encounter.
+
+## **5.5 Functional vs. Non-Functional: Complete Example**
+
+Imagine designing Prodigo, an ERP platform.
+
+Functional requirements:
+
+- Create organizations.
+- Register employees.
+- Assign roles and permissions.
+- Create products.
+- Manage stock.
+- Generate invoices.
+- Process payments.
+
+Non-functional requirements:
+
+- Organization data must remain isolated.
+- Only authorized employees can perform operations.
+- Financial transactions must preserve data integrity.
+- APIs must respond within defined latency targets.
+- The application must recover from infrastructure failures.
+- The system must support multiple organizations.
+
+Notice that the non-functional requirements influence the architecture.
+
+For example, tenant isolation affects database modeling, authentication, authorization, and query execution.

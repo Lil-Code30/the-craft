@@ -1,0 +1,76 @@
+---
+title: "Rate Limiting and CDNs"
+description: "Controlling API request rates and delivering content from geographically distributed edge locations."
+---
+
+## **20.5 Rate limiting**
+
+Rate limiting controls how frequently a client can access an API.
+
+Example:
+
+```
+Maximum: 100 requests per minute
+
+Client sends 101 requests.
+
+Requests 1-100: Accepted
+Request 101: Rejected
+```
+
+The server can return:
+
+```
+HTTP/1.1 429 Too Many Requests
+```
+
+Rate limiting helps:
+
+- Protect infrastructure.
+- Prevent abuse.
+- Reduce denial-of-service impact.
+- Enforce API usage limits.
+- Control resource consumption.
+
+Common algorithms:
+
+- Fixed window.
+- Sliding window.
+- Token bucket.
+- Leaky bucket.
+
+Redis can be used to implement distributed rate limiting.
+
+## **20.6 CDN — Content Delivery Network**
+
+A CDN is a geographically distributed network of servers that delivers content closer to users.
+
+Example:
+
+```
+           USER IN CANADA
+                  |
+                  v
+              CDN EDGE
+                  |
+                  v
+           NEAREST CONTENT
+```
+
+Instead of retrieving every static asset from the origin server, the CDN can serve cached content from a nearby location.
+
+Common use cases:
+
+- Images.
+- CSS.
+- JavaScript.
+- Videos.
+- Static files.
+
+Examples:
+
+- Cloudflare.
+- Amazon CloudFront.
+- Fastly.
+
+CDNs can improve performance and reduce origin-server traffic.

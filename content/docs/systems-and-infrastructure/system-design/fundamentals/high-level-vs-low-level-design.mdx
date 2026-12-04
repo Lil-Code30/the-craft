@@ -1,0 +1,120 @@
+---
+title: "High-Level Design vs. Low-Level Design"
+description: "The difference between architectural design and component-level implementation design."
+---
+
+System design happens at different levels of abstraction.
+
+## **4.1 High-Level Design (HLD)**
+
+HLD focuses on the overall architecture.
+
+It answers questions such as:
+
+- What components exist?
+- How do components communicate?
+- What databases are required?
+- How is the system deployed?
+- How does traffic flow?
+- How does the architecture scale?
+
+Example:
+
+```
+              WEB APPLICATION
+                     |
+                     v
+                LOAD BALANCER
+                     |
+                     v
+                BACKEND API
+                     |
+          +----------+----------+
+          |          |          |
+          v          v          v
+        AUTH       SALES     INVENTORY
+          |          |          |
+          +----------+----------+
+                     |
+                     v
+                POSTGRESQL
+                     |
+                     v
+                   REDIS
+```
+
+This is an architectural overview.
+
+It does not explain the internal implementation of every class or method.
+
+## **4.2 Low-Level Design (LLD)**
+
+LLD focuses on the internal implementation of individual components.
+
+It answers questions such as:
+
+- What classes are needed?
+- What methods do they expose?
+- What interfaces are required?
+- What are the database relationships?
+- What design patterns should be used?
+- What validation rules exist?
+
+Example:
+
+```
+public interface ProductService {
+
+    Product createProduct(
+        CreateProductRequest request
+    );
+
+    Product findProductById(UUID id);
+
+    void deleteProduct(UUID id);
+}
+```
+
+A possible implementation:
+
+```
+ProductController
+       |
+       v
+ProductService
+       |
+       v
+ProductRepository
+       |
+       v
+PostgreSQL
+```
+
+## **4.3 Comparison**
+
+| HLD                            | LLD                                  |
+| ------------------------------ | ------------------------------------ |
+| Overall architecture           | Internal component design            |
+| System components              | Classes and methods                  |
+| Communication between services | Communication between objects        |
+| Infrastructure decisions       | Implementation decisions             |
+| Scalability strategy           | Algorithms and data structures       |
+| Architecture diagrams          | Class diagrams and sequence diagrams |
+
+### **When should you use each?**
+
+Use HLD when:
+
+- Planning a new application.
+- Designing a distributed system.
+- Evaluating infrastructure.
+- Preparing for a system design interview.
+
+Use LLD when:
+
+- Implementing a module.
+- Designing classes and interfaces.
+- Defining business logic.
+- Applying SOLID principles and design patterns.
+
+**Remember:** HLD and LLD are complementary. You generally need both to build a successful system.
