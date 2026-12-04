@@ -872,7 +872,7 @@ Availability measures the percentage of time a system is operational and accessi
 Formula:
 
 ```
-\\[ Availability = \frac{Uptime}{Total\ Time}\times100 \\]
+Availability = (Uptime / Total Time) x 100
 ```
 
 For example, a system with 99.9% availability has approximately 0.1% downtime.
@@ -1491,20 +1491,20 @@ Adding more CPU cores does not necessarily make an application proportionally fa
 Amdahl's Law explains the theoretical speedup of a task when part of its execution can be parallelized.
 
 ```
-\\[ Speedup = \frac{1}{(1-P)+\frac{P}{N}} \\]
+Speedup = 1 / ((1 - P) + (P / N))
 ```
 
 Where:
 
-- \\(P\\) = parallelizable portion of the workload.
-- \\(N\\) = number of processing units.
+- `P` = parallelizable portion of the workload.
+- `N` = number of processing units.
 
 If 80% of a task can be parallelized and we use 4 processing units:
 
 ```
-\\[ Speedup = \frac{1}{0.2+\frac{0.8}{4}} \\]
+Speedup = 1 / (0.2 + (0.8 / 4))
 
-\\[ Speedup = \frac{1}{0.4}=2.5 \\]
+Speedup = 1 / 0.4 = 2.5
 ```
 
 Even with four processing units, the theoretical speedup is only 2.5 times.
