@@ -31,7 +31,7 @@ What needs further investigation?
 - Also did not know how to configure the load balancer properly to distribute traffic between the two containers.
 -
 
-```config
+```text
 http {
     upstream photoapp {
         server app1:80;
