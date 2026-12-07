@@ -1,4 +1,4 @@
-# Session #005 — System Design (Part 3)
+# Session #007 — System Design (Part 3)
 
 ## Objective
 
