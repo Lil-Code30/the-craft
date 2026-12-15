@@ -2,7 +2,7 @@
 
 > 90 days to rebuild the habit. A lifetime to explore the craft.
 
-The Craft is a long-term personal practice in computing. It spans computer science, programming, software engineering, system design, operating systems, networking, cybersecurity, infrastructure, and artificial intelligence — explored through daily sessions, deliberate practice, and hands-on experimentation.
+The Craft is a long-term personal practice in computing. It spans computer science, programming, software engineering, system design, operating systems, networking, cybersecurity, infrastructure, and artificial intelligence — explored through deliberate practice and hands-on experimentation.
 
 The first 90 days exist to rebuild the habit of showing up every morning and doing the work. They are not a curriculum: there is no predetermined sequence, no fixed language, and no finish line at day 90. The structure is designed to continue indefinitely at the same pace the work demands.
 
@@ -12,7 +12,7 @@ The first 90 days exist to rebuild the habit of showing up every morning and doi
 - **Theory matters.** Tools change constantly; the fundamentals underneath them rarely do.
 - **No manufactured progress.** Only document what was actually studied, built, or understood.
 - **Curiosity sets the order.** The next topic is whatever is most interesting or most useful today.
-- **Write things down.** A session that is not recorded will be forgotten; knowledge that is not written down will stay scattered.
+- **Write things down.** Notes are written when they are worth keeping; knowledge that is not written down will stay scattered.
 
 ## Areas of Exploration
 
@@ -23,27 +23,25 @@ The first 90 days exist to rebuild the habit of showing up every morning and doi
 - **Artificial intelligence** — fundamentals, machine learning, LLMs, AI engineering, agents.
 - **Prodigo** — the long-term project: architecture, decision records, technical research.
 
-## Daily Practice
+## Practice
 
-One session per day, roughly one hour, usually in the morning. A session can be reading, coding, debugging, designing, or solving a small problem. The requirement is to show up and practice deliberately.
+Work happens in small, deliberate blocks: reading, coding, debugging, designing, or solving a problem. The requirement is to show up and practice deliberately.
 
-- Raw session records live in [`sessions/`](sessions/), created from [`sessions/templates/daily-session.md`](sessions/templates/daily-session.md). They are also rendered read-only on the docs site under `/sessions`.
-- The knowledge base in [`content/docs/`](content/docs/) is maintained independently — documentation changes happen whenever there is something real to create, correct, or expand.
+- The knowledge base in [`content/docs/`](content/docs/) is the permanent, reusable material.
+- Executable experiments live in [`labs/`](labs/).
 - External learning material is indexed in the Resources section of the docs.
 
-## Two Independent Workflows
+## Knowledge Contributions
 
-Sessions and knowledge are two separate types of contributions, not stages of the same workflow. A session does not need to produce documentation; documentation does not need to originate from a session.
-
-Each workflow has its own branch convention, PR title convention, commit convention, and pull request template. Both are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
+Knowledge changes are independent documentation contributions. They happen whenever there is something real to create, correct, or expand. Conventions are documented in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Repository Organization
 
 ```text
 the-craft/
+├── archive/                 # Archived material kept for reference
 ├── content/docs/            # Fumadocs knowledge base (the permanent, reusable material)
 ├── labs/                    # Executable code — one directory per language or topic
-├── sessions/                # Daily session records, grouped by year
 └── src/                     # The Fumadocs application itself
 ```
 
@@ -51,10 +49,10 @@ The separation of concerns is deliberate:
 
 | Directory | Contains |
 | --- | --- |
+| `archive/` | Archived material kept for reference, not surfaced by the site. |
 | `content/docs/` | Organized, reusable technical knowledge, plus the resources index. |
 | `labs/` | Executable experiments and exercises — code, not prose. |
-| `sessions/` | Lightweight daily activity records, rendered read-only under `/sessions`. |
-| `src/` | The Fumadocs application that serves both areas, with search across them. |
+| `src/` | The Fumadocs application that serves the knowledge base. |
 
 ## Using the Documentation and Labs
 
@@ -63,7 +61,7 @@ The separation of concerns is deliberate:
 
 ## Running the Documentation Site
 
-The knowledge base and session records are served by a Next.js application built with [Fumadocs](https://fumadocs.dev), managed with pnpm.
+The knowledge base is served by a Next.js application built with [Fumadocs](https://fumadocs.dev), managed with pnpm.
 
 ```bash
 pnpm install
@@ -73,9 +71,4 @@ pnpm lint           # eslint
 pnpm types:check    # type generation and tsc
 ```
 
-The site serves two areas:
-
-- **`/docs`** — the knowledge base: permanent, reusable notes, section landing pages, and the resources index.
-- **`/sessions`** — the raw session records, grouped by year, rendered exactly as written in `sessions/`.
-
-Both areas are searchable from the same dialog (`⌘ K`): a query returns matching knowledge base pages and matching session notes together. Session pages get their titles from the first heading of the note, so no frontmatter is required to record a session — just copy the template, write, and save.
+The site serves the knowledge base at **`/docs`** (permanent, reusable notes, section landing pages, and the resources index). Content is searchable from the dialog (`⌘ K`).
