@@ -6,7 +6,6 @@ import {
   Boxes,
   Brain,
   GraduationCap,
-  NotebookPen,
   Search,
   Server,
   Shield,
@@ -55,21 +54,21 @@ const areas = [
 const practice = [
   {
     title: 'Show up',
-    description: 'One session a day, roughly an hour. Read, build, debug, design — the requirement is presence, not brilliance.',
+    description: 'A small, regular practice. Read, build, debug, design — the requirement is presence, not brilliance.',
     href: '/docs/getting-started/daily-practice',
-    link: 'How sessions work',
+    link: 'How the practice works',
   },
   {
     title: 'Record',
-    description: 'A short note per session — objective, outcome, what broke, what clicked. Written once, never revised.',
-    href: '/sessions',
-    link: 'Browse the sessions',
+    description: 'Keep notes when something is worth keeping — what broke, what clicked, what changed your understanding.',
+    href: '/docs/getting-started/principles',
+    link: 'Working principles',
   },
   {
     title: 'Distill',
     description: 'When something deserves to last, it moves into the knowledge base — searchable, linked, and honest.',
-    href: '/docs/getting-started/principles',
-    link: 'Working principles',
+    href: '/docs',
+    link: 'Browse the knowledge base',
   },
 ];
 
@@ -89,7 +88,7 @@ export default function HomePage() {
           </p>
           <p className="mx-auto mt-6 max-w-2xl leading-relaxed text-fd-muted-foreground">
             Computer science, software engineering, systems, security, and artificial intelligence —
-            explored through daily sessions, deliberate practice, and hands-on experimentation.
+            explored through deliberate practice and hands-on experimentation.
             No curriculum, no predetermined sequence. Curiosity sets the order.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
@@ -103,17 +102,6 @@ export default function HomePage() {
             >
               <BookOpen className="size-4" />
               Open the Knowledge Base
-            </Link>
-            <Link
-              href="/sessions"
-              className={buttonVariants({
-                variant: 'outline',
-                size: 'sm',
-                className: 'gap-2 px-4 py-2.5 text-sm',
-              })}
-            >
-              <NotebookPen className="size-4" />
-              Browse Sessions
             </Link>
           </div>
         </div>
