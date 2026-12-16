@@ -1,3 +1,4 @@
+
 # deps
 /node_modules
 
@@ -33,3 +34,34 @@ next-env.d.ts
 /labs/**/dist/
 /labs/**/*.o
 /labs/**/*.out
+
+# C/C++ build artifacts (all projects)
+*.o
+*.obj
+*.out
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+*.dSYM/
+*.dSYM
+
+
+
+# CMake generated files
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+compile_commands.json
+cmake-build-*/
+
+# IDE
+/.vscode
+.idea/
+*.swp
+*.swo
+
+# macOS
+.AppleDouble
+.LSOverride
