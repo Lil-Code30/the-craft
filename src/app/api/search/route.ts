@@ -1,12 +1,10 @@
-import { sessionsSource, source } from '@/lib/source';
+import { source } from '@/lib/source';
 import { createFromSource } from 'fumadocs-core/search/server';
 
 const docsSearch = createFromSource(source);
-const sessionsSearch = createFromSource(sessionsSource);
 
 /**
- * A single search endpoint serving both content areas:
- * the knowledge base (`/docs`) and the session records (`/sessions`).
+ * Search endpoint for the knowledge base (`/docs`).
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -23,11 +21,6 @@ export async function GET(request: Request) {
     mode: url.searchParams.get('mode') === 'vector' ? ('vector' as const) : ('full' as const),
   };
 
-  const [docs, sessions] = await Promise.all([
-    docsSearch.search(query, options),
-    sessionsSearch.search(query, options),
-  ]);
-
-  const results = [...docs, ...sessions];
-  return Response.json(limit ? results.slice(0, limit) : results);
+  const docs = await docsSearch.search(query, options);
+  return Response.json(limit ? docs.slice(0, limit) : docs);
 }
